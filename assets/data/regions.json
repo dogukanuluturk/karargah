@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "regions": [
+    {
+      "id": "oluk_basi",
+      "name": "Olukbaşı Yaylası",
+      "tier": 1,
+      "owner": "player",
+      "power": 120,
+      "hourlyYield": { "food": 180, "wood": 120, "stone": 0, "iron": 0, "gold": 0 },
+      "marchTimeSec": 0,
+      "desc": "Başlangıç yurdun. Bereketli yayla."
+    },
+    {
+      "id": "kirik_kale",
+      "name": "Kırık Kale",
+      "tier": 1,
+      "owner": "neutral",
+      "power": 450,
+      "garrison": { "asker": 30, "okcu": 12 },
+      "hourlyYield": { "food": 300, "wood": 260, "stone": 120, "iron": 0, "gold": 20 },
+      "marchTimeSec": 180,
+      "desc": "Yıkık sınır kalesi. Kolay hedef."
+    },
+    {
+      "id": "adem_ormani",
+      "name": "Âlem Ormanı",
+      "tier": 1,
+      "owner": "neutral",
+      "power": 700,
+      "garrison": { "asker": 40, "okcu": 25 },
+      "hourlyYield": { "food": 120, "wood": 640, "stone": 0, "iron": 30, "gold": 0 },
+      "marchTimeSec": 300,
+      "desc": "Kereste açısından zengin sık orman."
+    },
+    {
+      "id": "kizil_cep",
+      "name": "Kızıl Cephe",
+      "tier": 2,
+      "owner": "kizil_sancak",
+      "power": 2600,
+      "garrison": { "asker": 90, "okcu": 60, "mizrakli": 30 },
+      "hourlyYield": { "food": 400, "wood": 300, "stone": 300, "iron": 180, "gold": 90 },
+      "marchTimeSec": 600,
+      "desc": "Kızıl Sancak Devleti'nin sınır garnizonu."
+    },
+    {
+      "id": "demir_gecidi",
+      "name": "Demir Geçidi",
+      "tier": 2,
+      "owner": "neutral",
+      "power": 3800,
+      "garrison": { "asker": 100, "mizrakli": 60, "hafif_suvari": 20 },
+      "hourlyYield": { "food": 0, "wood": 150, "stone": 400, "iron": 520, "gold": 40 },
+      "marchTimeSec": 900,
+      "desc": "Dar vadide demir yatakları. Saldıranı bekleyen pusu."
+    },
+    {
+      "id": "akkale",
+      "name": "Ak Kale",
+      "tier": 3,
+      "owner": "kizil_sancak",
+      "power": 9500,
+      "garrison": { "asker": 180, "okcu": 120, "agri_zirhli": 60, "hafif_suvari": 40 },
+      "hourlyYield": { "food": 900, "wood": 600, "stone": 700, "iron": 400, "gold": 350 },
+      "marchTimeSec": 1500,
+      "desc": "Kızıl Sancak'ın ileri ikmal üssü. Ağır savunma."
+    },
+    {
+      "id": "sahin_dalasi",
+      "name": "Şahın Dalası",
+      "tier": 3,
+      "owner": "neutral",
+      "power": 12000,
+      "garrison": { "asker": 200, "okcu": 150, "agirsuvari": 50 },
+      "hourlyYield": { "food": 1200, "wood": 900, "stone": 500, "iron": 300, "gold": 500 },
+      "marchTimeSec": 1800,
+      "desc": "Efsanevi altın ovası. Üç koldan savunulur."
+    },
+    {
+      "id": "kizil_bayrak",
+      "name": "Kızıl Bayrak Şehri",
+      "tier": 4,
+      "owner": "kizil_sancak",
+      "power": 30000,
+      "garrison": { "asker": 400, "okcu": 300, "agri_zirhli": 180, "agirsuvari": 120, "mancinik": 15 },
+      "hourlyYield": { "food": 2200, "wood": 1500, "stone": 1500, "iron": 1200, "gold": 1400 },
+      "marchTimeSec": 2700,
+      "desc": "Rakip devletin başşehri. Fethi büyük sefer ister."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Kültaç Strateji - Proje Kuralları
+- **Framework & Dil:** Flutter + Dart (Null-safe), State Management: `flutter_riverpod`.
+- **Platform & Yönelim:** Android & iOS mobil oyun. Uygulama tamamen yatay (`landscapeLeft`, `landscapeRight`) modda kilitlidir ve `SafeArea` kullanır.
+- **Mimari:** Repository Pattern zorunludur. UI ekranları veriye doğrudan Hive'dan değil `GameRepository` arayüzü üzerinden erişir (ileride online/Supabase geçişi için).
+- **Tema & Renk Paleti:**
+  - Ana Arka Plan: `#0D131F`
+  - Kart / Panel Arka Planı: `#161F30`
+  - İnce Kenarlıklar: `#263248`
+  - Ana Vurgu (Altın): `#EAB308`
+  - Pozitif / Artış: `#22C55E` | Tehlike / Saldırı: `#EF4444`
+- **Veri & Denge:** Bina maliyetleri, üretim hızları ve birim güçleri kod içine gömülmez; `assets/data/*.json` dosyalarından okunur.
+- **UI Referansları:** `docs/ui/` altındaki görseller yerleşim ve bileşen referansıdır. Mobil ekran boyutuna göre sağ detay panelleri açılır/kapanır veya kompakt tasarlanır.

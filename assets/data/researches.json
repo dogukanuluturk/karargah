@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "researches": [
+    {
+      "id": "sulama",
+      "name": "Sulama Kanalları",
+      "category": "ekonomi",
+      "cost": { "food": 600, "wood": 400, "stone": 200, "iron": 0, "gold": 150 },
+      "timeSec": 600,
+      "minAcademyLevel": 1,
+      "requires": null,
+      "effect": { "type": "production_percent", "resource": "food", "value": 10 },
+      "desc": "Tarımsal üretimi %10 artırır."
+    },
+    {
+      "id": "balta_ustaligi",
+      "name": "Balta Ustalığı",
+      "category": "ekonomi",
+      "cost": { "food": 400, "wood": 700, "stone": 150, "iron": 50, "gold": 120 },
+      "timeSec": 720,
+      "minAcademyLevel": 1,
+      "requires": null,
+      "effect": { "type": "production_percent", "resource": "wood", "value": 12 },
+      "desc": "Kereste üretimini %12 artırır."
+    },
+    {
+      "id": "ocak_teknigi",
+      "name": "Yüksek Ocak Tekniği",
+      "category": "ekonomi",
+      "cost": { "food": 500, "wood": 500, "stone": 600, "iron": 200, "gold": 260 },
+      "timeSec": 1080,
+      "minAcademyLevel": 2,
+      "requires": "balta_ustaligi",
+      "effect": { "type": "production_percent", "resource": "iron", "value": 15 },
+      "desc": "Demir üretimini %15 artırır."
+    },
+    {
+      "id": "mizrak_taktigi",
+      "name": "Mızrak Taktiği",
+      "category": "askeri",
+      "cost": { "food": 800, "wood": 600, "stone": 300, "iron": 350, "gold": 300 },
+      "timeSec": 1500,
+      "minAcademyLevel": 2,
+      "requires": null,
+      "effect": { "type": "unlock_unit", "unit": "mizrakli" },
+      "desc": "Mızraklı biriminin eğitimini açar."
+    },
+    {
+      "id": "tempercilik",
+      "name": "Tempercilik",
+      "category": "askeri",
+      "cost": { "food": 1200, "wood": 800, "stone": 500, "iron": 900, "gold": 700 },
+      "timeSec": 2700,
+      "minAcademyLevel": 3,
+      "requires": "mizrak_taktigi",
+      "effect": { "type": "unlock_unit", "unit": "agri_zirhli" },
+      "desc": "Ağır Zırhlı biriminin eğitimini açar."
+    },
+    {
+      "id": "ejer_taktigi",
+      "name": "Ejer Taktiği",
+      "category": "askeri",
+      "cost": { "food": 1600, "wood": 1000, "stone": 400, "iron": 1100, "gold": 900 },
+      "timeSec": 3300,
+      "minAcademyLevel": 4,
+      "requires": "tempercilik",
+      "effect": { "type": "unlock_unit", "unit": "agirsuvari" },
+      "desc": "Ağır Süvari biriminin eğitimini açar."
+    },
+    {
+      "id": "mancinik_ilmi",
+      "name": "Mancınık İlmi",
+      "category": "askeri",
+      "cost": { "food": 900, "wood": 2200, "stone": 800, "iron": 1400, "gold": 1200 },
+      "timeSec": 4200,
+      "minAcademyLevel": 5,
+      "requires": "ocak_teknigi",
+      "effect": { "type": "unlock_unit", "unit": "mancinik" },
+      "desc": "Mancınık üretimini açar; kuşatmalarda savunma eritir."
+    },
+    {
+      "id": "sur_insaati",
+      "name": "İleri Sur İnşası",
+      "category": "savunma",
+      "cost": { "food": 300, "wood": 900, "stone": 1400, "iron": 250, "gold": 200 },
+      "timeSec": 1800,
+      "minAcademyLevel": 2,
+      "requires": null,
+      "effect": { "type": "defense_percent", "value": 15 },
+      "desc": "Tüm savunma gücünü %15 artırır."
+    },
+    {
+      "id": "lojistik",
+      "name": "Ordu Lojistiği",
+      "category": "savunma",
+      "cost": { "food": 1000, "wood": 700, "stone": 700, "iron": 400, "gold": 500 },
+      "timeSec": 2400,
+      "minAcademyLevel": 3,
+      "requires": "sur_insaati",
+      "effect": { "type": "march_speed_percent", "value": 20 },
+      "desc": "Sefer sürelerini %20 kısaltır."
+    },
+    {
+      "id": "hazine_vizyesi",
+      "name": "Hazine Vizyesi",
+      "category": "ekonomi",
+      "cost": { "food": 700, "wood": 700, "stone": 700, "iron": 300, "gold": 1200 },
+      "timeSec": 3000,
+      "minAcademyLevel": 4,
+      "requires": "sulama",
+      "effect": { "type": "storage_percent", "value": 25 },
+      "desc": "Tüm depo kapasitelerini %25 artırır."
+    }
+  ]
+}

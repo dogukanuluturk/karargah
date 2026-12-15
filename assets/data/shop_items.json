@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "gold_pack_s",
+      "name": "Altın Kesesi",
+      "type": "resource",
+      "pricePremium": 1,
+      "priceFree": null,
+      "dailyFreeCount": 0,
+      "grant": { "gold": 5000 },
+      "desc": "Anında 5.000 altın."
+    },
+    {
+      "id": "resource_bundle",
+      "name": "Kaynak Demeti",
+      "type": "resource",
+      "pricePremium": 2,
+      "priceFree": 60,
+      "dailyFreeCount": 3,
+      "grant": { "food": 120000, "wood": 90000, "stone": 90000, "iron": 30000 },
+      "desc": "Büyük inşaatlar için hazır kaynak paketi."
+    },
+    {
+      "id": "speedup_1h",
+      "name": "1 Saat Hızlandırma",
+      "type": "boost",
+      "pricePremium": 1,
+      "priceFree": 25,
+      "dailyFreeCount": 5,
+      "grant": {},
+      "effect": { "type": "instant_seconds", "value": 3600 },
+      "desc": "Herhangi bir kuyruktan 1 saati siler."
+    },
+    {
+      "id": "speedup_8h",
+      "name": "8 Saat Hızlandırma",
+      "type": "boost",
+      "pricePremium": 6,
+      "priceFree": null,
+      "dailyFreeCount": 0,
+      "grant": {},
+      "effect": { "type": "instant_seconds", "value": 28800 },
+      "desc": "Büyük projeleri bir günde bitir."
+    },
+    {
+      "id": "shield_8h",
+      "name": "8 Saatlik Kalkan",
+      "type": "protect",
+      "pricePremium": 4,
+      "priceFree": null,
+      "dailyFreeCount": 0,
+      "grant": {},
+      "effect": { "type": "shield_hours", "value": 8 },
+      "desc": "8 saat boyunca saldırıya kapanır."
+    },
+    {
+      "id": "teleport",
+      "name": "Şehir Taşıyıcı",
+      "type": "protect",
+      "pricePremium": 8,
+      "priceFree": null,
+      "dailyFreeCount": 0,
+      "grant": {},
+      "effect": { "type": "teleport", "value": 1 },
+      "desc": "Haritada rastgele güvenli bir noktaya taşın."
+    },
+    {
+      "id": "heal_horn",
+      "name": "İyileştirme Borusu",
+      "type": "army",
+      "pricePremium": 3,
+      "priceFree": 40,
+      "dailyFreeCount": 2,
+      "grant": {},
+      "effect": { "type": "heal_percent", "value": 100 },
+      "desc": "Şifahane kuyruğunu anında boşaltır."
+    },
+    {
+      "id": "vip_week",
+      "name": "Haftalık Ayrıcalık",
+      "type": "subscription",
+      "pricePremium": 14,
+      "priceFree": null,
+      "dailyFreeCount": 0,
+      "grant": { "gold": 3000 },
+      "effect": { "type": "vip_days", "value": 7 },
+      "desc": "7 gün: +%20 üretim, +1 inşaat kuyruğu, günlük altın."
+    }
+  ]
+}
