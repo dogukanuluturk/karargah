@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
-import '../../providers/game_state_provider.dart';
 
 class DiplomasiScreen extends ConsumerWidget {
   const DiplomasiScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(gameStateProvider);
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -29,7 +27,7 @@ class DiplomasiScreen extends ConsumerWidget {
       foregroundColor: AppTheme.textTitle,
       elevation: 0,
       title: const Text(
-        'DIPLOMASİ • Non-Aggression Pact, Trade Agreement, War Declaration',
+        'DIPLOMASİ • Saldırmazlık Paktı, Ticaret Antlaşması, Savaş İlanı',
         style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
       ),
     );
@@ -46,11 +44,11 @@ class DiplomasiScreen extends ConsumerWidget {
             children: [
               const Text('DIPLOMATİK SEÇENEKLER', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
               const SizedBox(height: 8),
-              _DiplomacyCard('Non-Aggression Pact', 'Defend together against common threats', '+10 months relationship', true),
+              _DiplomacyCard('Saldırmazlık Paktı', 'Ortak tehditlere karşı birlikte savunma', '+10 ay ilişki bonusu', true),
               const SizedBox(height: 8),
-              _DiplomacyCard('Trade Agreement', 'Enable mutual trade routes', '+15% resource exchange', false),
+              _DiplomacyCard('Ticaret Antlaşması', 'Karşılıklı ticaret yollarını açar', '+%15 kaynak değişimi', false),
               const SizedBox(height: 8),
-              _DiplomacyCard('War Declaration', 'Declare war on neighboring regions', 'Status: Alliances require', true),
+              _DiplomacyCard('Savaş İlanı', 'Komşu bölgelere savaş aç', 'Durum: İttifak gerektirir', true),
             ],
           ),
         ),
@@ -67,11 +65,11 @@ class DiplomasiScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('PACT KUYRUĞU', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
+              const Text('PAKT KUYRUĞU', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
               const SizedBox(height: 8),
-              _PactItem('Non-Aggression Pact • KUZEY DİYARI • Status: Ongoing', '+10 months relationship bonus', '00:12:34 kaldı'),
+              _PactItem('Saldırmazlık Paktı • KUZEY DİYARI • Durum: Sürüyor', '+10 ay ilişki bonusu', '00:12:34 kaldı'),
               const Divider(color: AppTheme.border),
-              _PactItem('Trade Agreement • GÜNEY TARLA • Status: Negotiation', '+15% trade benefits expected', '15:23:45 kaldı'),
+              _PactItem('Ticaret Antlaşması • GÜNEY TARLA • Durum: Müzakerede', '+%15 ticaret faydası bekleniyor', '15:23:45 kaldı'),
             ],
           ),
         ),
@@ -113,7 +111,7 @@ class _DiplomacyCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(color: AppTheme.positive, width: 1),
                   ),
-                  child: const Text('ACTIVE', style: TextStyle(fontSize: 8, color: AppTheme.positive)),
+                  child: const Text('AKTİF', style: TextStyle(fontSize: 8, color: AppTheme.positive)),
                 ),
             ],
           ),

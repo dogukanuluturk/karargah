@@ -38,7 +38,10 @@ class GameClockNotifier extends Notifier<GameClockState> {
       _timer?.cancel();
       _saveDebounce?.cancel();
     });
-    return GameClockState.initial();
+    return GameClockState.initial().copyWith(
+      day: save.elapsedGameSec ~/ 86400 + 1,
+      clockLabel: clockLabel,
+    );
   }
 
   String get clockLabel {
@@ -67,7 +70,10 @@ class GameClockNotifier extends Notifier<GameClockState> {
     }
     _maybeAiStep();
     _scheduleSave();
-    state = state.copyWith(clockLabel: clockLabel);
+    state = state.copyWith(
+      clockLabel: clockLabel,
+      day: save.elapsedGameSec ~/ 86400 + 1,
+    );
   }
 
   void _maybeAiStep() {

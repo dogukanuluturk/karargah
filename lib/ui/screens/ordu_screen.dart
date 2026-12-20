@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/engine/game_engine.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/defs.dart';
+import '../../models/player_save_state.dart';
+import '../../models/queue_item.dart';
+import '../../providers/game_providers.dart';
+import '../../providers/game_state_provider.dart';
 
 class OrduScreen extends ConsumerStatefulWidget {
   const OrduScreen({super.key});
@@ -14,6 +20,81 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final saveAsync = ref.watch(gameStateProvider);
+    final balance = ref.watch(balanceProvider).value;
+    final save = saveAsync.value;
+    if (save == null || balance == null) {
+      return const Scaffold(
+        backgroundColor: AppTheme.canvas,
+        body: Center(child: CircularProgressIndicator(color: AppTheme.gold)),
+      );
+    }
+    final engine = GameEngine(balance);
+
+    final hqLevel = engine.hqLevel(save);
+    final armyPower = _armyPower(save, balance);
+    final totalPower = engine.totalPower(save);
+    final troopCount = engine.troopCount(save);
+    final troopCap = engine.troopCap(save);
+
+    // Birlik kartlar\u0131: state.troopCounts \u00fczerinden.
+    final unitRows = <Widget>[];
+    for (final id in balance.units.keys) {
+      final count = save.troopCounts[id] ?? 0;
+      if (count <= 0) continue;
+      final u = balance.units[id]!;
+      final power = u.power * count;
+      final ratio = armyPower == 0 ? 0.0 : (power / armyPower).clamp(0.0, 1.0);
+      final training = save.trainingQueue
+          .where((q) => q.refId == id)
+          .fold(0, (a, q) => a + q.amount);
+      if (unitRows.isNotEmpty) unitRows.add(const SizedBox(height: 10));
+      unitRows.add(_unitCard(
+        u.name.toUpperCase(),
+        'T ${u.tier}',
+        count,
+        power,
+        ratio.toDouble(),
+        training > 0 ? '$training birlik e\u011fitimde' : null,
+      ));
+    }
+    if (unitRows.isEmpty) {
+      unitRows.add(_unitCard('ORDU YOK', 'T I', 0, 0, 0,
+          '\u0130lk birli\u011fini e\u011fit \u2022 Kapasite $troopCap'));
+    }
+
+    // E\u011fitim kuyru\u011fu kartlar\u0131.
+    final trainItems = <Widget>[];
+    for (final q in save.trainingQueue) {
+      final name = balance.units[q.refId]?.name ?? q.refId;
+      final pct = (q.progress * 100).toStringAsFixed(0);
+      trainItems.add(Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text('$name \u2022 Sv. $hqLevel',
+                  style: const TextStyle(
+                      color: AppTheme.textTitle, fontSize: 13)),
+            ),
+            Text('%$pct  ${formatDuration(q.remainingSec)}',
+                style:
+                    const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+            const SizedBox(width: 12),
+            ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.gold,
+                  foregroundColor: AppTheme.canvas,
+                  minimumSize: const Size(0, 30)),
+              child: const Text('H\u0131zland\u0131r',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ));
+    }
+
     return Scaffold(
       backgroundColor: AppTheme.canvas,
       body: SingleChildScrollView(
@@ -21,21 +102,15 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('ORDU \u2022 "Sancaklar\u0131n\u0131 haz\u0131rla. S\u0131n\u0131rlar\u0131n\u0131 koru."', style: TextStyle(color: AppTheme.textTitle, fontSize: 20, fontWeight: FontWeight.bold)),
-                Text('TOPLAM G\u00dc\u00c7: 486.200', style: TextStyle(color: AppTheme.gold, fontSize: 15, fontWeight: FontWeight.bold)),
+                const Text('ORDU \u2022 "Sancaklar\u0131n\u0131 haz\u0131rla. S\u0131n\u0131rlar\u0131n\u0131 koru."', style: TextStyle(color: AppTheme.textTitle, fontSize: 20, fontWeight: FontWeight.bold)),
+                Text('TOPLAM G\u00dc\u00c7: $totalPower \u2022 ORDU G\u00dcC\u00dc: $armyPower', style: const TextStyle(color: AppTheme.gold, fontSize: 15, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 16),
-            _unitCard('P\u0130YADE', 'T III', 8800, 200400, 0.45, '500 birlik e\u011fitimde'),
-            const SizedBox(height: 10),
-            _unitCard('OK\u00c7U', 'T III', 5400, 132600, 0.32, '500 birlik e\u011fitimde'),
-            const SizedBox(height: 10),
-            _unitCard('S\u00dcVAR\u0130', 'T III', 3600, 115200, 0.28, null),
-            const SizedBox(height: 10),
-            _unitCard('KU\u015eATMA', 'T III', 650, 38000, 0.12, null),
+            ...unitRows,
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(14),
@@ -43,26 +118,20 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('E\u011e\u0130T\u0130M KUYRU\u011eU', style: TextStyle(color: AppTheme.positive, fontWeight: FontWeight.bold, fontSize: 13)),
-                      Text('2 / 3 s\u0131ra dolu', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                      const Text('E\u011e\u0130T\u0130M KUYRU\u011eU', style: TextStyle(color: AppTheme.positive, fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text('${save.trainingQueue.length} s\u0131ra \u2022 $troopCount/$troopCap kapasite', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      const Expanded(child: Text('500 Piyade \u2022 K\u0131\u015fla Sv. 12', style: TextStyle(color: AppTheme.textTitle, fontSize: 13))),
-                      const Text('%60  00:08:42', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-                      const SizedBox(width: 12),
-                      ElevatedButton(
-                        onPressed: () {},
-                        style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, minimumSize: const Size(0, 30)),
-                        child: const Text('H\u0131zland\u0131r', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      ),
-                    ],
-                  ),
+                  if (trainItems.isEmpty)
+                    const Text('E\u011fitim kuyru\u011fu bo\u015f.',
+                        style: TextStyle(
+                            color: AppTheme.textSecondary, fontSize: 12))
+                  else
+                    ...trainItems,
                 ],
               ),
             ),
@@ -74,9 +143,9 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
                 children: [
                   const Text('KOMUTANLAR', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 13)),
                   const Spacer(),
-                  _chip('Sv. 24 \u2022 Ba\u015fkomutan \u2022 +%12 sald\u0131r\u0131', true),
+                  _chip('Sv. $hqLevel \u2022 Ba\u015fkomutan', true),
                   const SizedBox(width: 8),
-                  _chip('Sv. 21 \u2022 G\u00f6zc\u00fcba\u015f\u0131 \u2022 +%10 menzil', false),
+                  _chip('Ordu: $troopCount/$troopCap', false),
                 ],
               ),
             ),
@@ -105,6 +174,15 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
         ),
       ),
     );
+  }
+
+  /// Sadece birliklerden gelen güç (bina gücü hariç).
+  static int _armyPower(PlayerSaveState s, BalanceData balance) {
+    var p = 0;
+    for (final e in s.troopCounts.entries) {
+      p += (balance.units[e.key]?.power ?? 0) * e.value;
+    }
+    return p;
   }
 
   Widget _unitCard(String name, String tier, int count, int power, double ratio, String? badge) {

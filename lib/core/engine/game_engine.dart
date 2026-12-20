@@ -39,6 +39,56 @@ class GameEngine {
     );
   }
 
+  /// Karargâh seviyesi (bina yoksa 1).
+  int hqLevel(PlayerSaveState s) => s.buildings['karargah']?.level ?? 1;
+
+  /// Bina + birim güçlerinin toplamı.
+  int totalPower(PlayerSaveState s) {
+    var p = 0;
+    for (final b in s.buildings.values) {
+      p += (balance.buildings[b.buildingId]?.powerPerLevel ?? 0) * b.level;
+    }
+    for (final e in s.troopCounts.entries) {
+      p += (balance.units[e.key]?.power ?? 0) * e.value;
+    }
+    return p;
+  }
+
+  /// Ordu büyüklüğü (tüm birlik adetleri toplamı).
+  int troopCount(PlayerSaveState s) =>
+      s.troopCounts.values.fold(0, (a, v) => a + v);
+
+  /// Birlik kapasitesi: asker yatıran binaların toplamı.
+  int troopCap(PlayerSaveState s) {
+    var cap = 0;
+    for (final b in s.buildings.values) {
+      final per = balance.buildings[b.buildingId]?.troopCapPerLevel;
+      if (per == null) continue;
+      cap += per * b.level;
+    }
+    return cap;
+  }
+
+  /// Binalardan gelen saatlik üretim (araştırma bonusu hariç).
+  Map<ResourceType, double> hourlyProduction(PlayerSaveState s) {
+    final out = <ResourceType, double>{
+      for (final t in ResourceType.values) t: 0.0,
+    };
+    for (final b in s.buildings.values) {
+      if (b.level <= 0) continue;
+      final def = balance.buildings[b.buildingId];
+      if (def == null) continue;
+      for (final e in def.productionPerLevel.entries) {
+        out[e.key] = out[e.key]! + e.value * b.level;
+      }
+    }
+    return out;
+  }
+
+  /// Oyuncunun elindeki bölge sayısı.
+  int ownedRegions(PlayerSaveState s) =>
+      s.regions.where((r) => r.owner == 'player').length;
+
   void _produce(PlayerSaveState s) {
     // Bina başına saatlik üretim, saniyeye bölünür; depo kapasitesi aşılmaz.
     final hourly = <ResourceType, double>{

@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/defs.dart';
+import '../../models/player_save_state.dart';
+import '../../models/resource_type.dart';
+import '../../providers/game_providers.dart';
+import '../../providers/game_state_provider.dart';
 
 class TopraklarimScreen extends ConsumerStatefulWidget {
   const TopraklarimScreen({super.key});
@@ -12,18 +17,59 @@ class TopraklarimScreen extends ConsumerStatefulWidget {
 class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
   int _selectedPlot = 0;
 
-  static const _plots = [
-    {'name': 'Kararg\u00e2h Kalesi (Merkez)', 'lvl': 'Sv. 24', 'prod': '+420 G\u00fc\u00e7 / saat', 'status': 'Ba\u015fkent'},
-    {'name': 'Demir Oca\u011f\u0131', 'lvl': 'Sv. 8', 'prod': '+180 Demir / saat', 'status': 'Y\u00fckseltiliyor'},
-    {'name': 'Kuzey \u00c7iftli\u011fi', 'lvl': 'Sv. 11', 'prod': '+340 Tah\u0131l / saat', 'status': 'Aktif'},
-    {'name': 'Ta\u015f Oca\u011f\u0131', 'lvl': 'Sv. 9', 'prod': '+210 Ta\u015f / saat', 'status': 'Aktif'},
-    {'name': 'Kereste At\u00f6lyesi', 'lvl': 'Sv. 10', 'prod': '+260 Odun / saat', 'status': 'Aktif'},
-    {'name': 'Kuzey Surlar\u0131', 'lvl': 'Sv. 5', 'prod': '+%18 Savunma', 'status': 'Y\u00fckseltiliyor'},
-  ];
+  String _levelLabel(OwnedBuilding b) => 'Sv. ${b.level}';
+
+  String _statusLabel(OwnedBuilding b) => switch (b.status) {
+        BuildingStatus.building => '\u0130n\u015fa ediliyor',
+        BuildingStatus.upgrading => 'Y\u00fckseltiliyor',
+        BuildingStatus.idle => 'Aktif',
+      };
+
+  /// En yüksek iki saatlik üretim: "Yiyecek +900/sa • Odun +760/sa".
+  String _prodText(BuildingDef def, int level) {
+    final per = def.productionPerLevel.entries
+        .where((e) => e.value > 0 && level > 0)
+        .toList()
+      ..sort((a, b) => (b.value * level).compareTo(a.value * level));
+    if (per.isEmpty) {
+      if (def.powerPerLevel > 0 && level > 0) {
+        return '+${def.powerPerLevel * level} Güç';
+      }
+      return def.desc.isEmpty ? 'Pasif' : def.desc;
+    }
+    return per
+        .take(2)
+        .map((e) => '${e.key.labelTr} +${(e.value * level).round()}/sa')
+        .join(' • ');
+  }
 
   @override
   Widget build(BuildContext context) {
-    final active = _plots[_selectedPlot];
+    final saveAsync = ref.watch(gameStateProvider);
+    final balance = ref.watch(balanceProvider).value;
+    final save = saveAsync.value;
+    if (save == null || balance == null) {
+      return const Scaffold(
+        backgroundColor: AppTheme.canvas,
+        body: Center(child: CircularProgressIndicator(color: AppTheme.gold)),
+      );
+    }
+    final owned = save.buildings.values.where((b) => b.level > 0).toList()
+      ..sort((a, b) => b.level.compareTo(a.level));
+    if (owned.isEmpty) {
+      owned.add(OwnedBuilding(buildingId: 'karargah', level: 1));
+    }
+    if (_selectedPlot >= owned.length) _selectedPlot = 0;
+
+    final hqLevel = save.buildings['karargah']?.level ?? 1;
+    final totalPlots = balance.buildings.length;
+    final activeBuilding = owned[_selectedPlot];
+    final activeDef = balance.buildings[activeBuilding.buildingId];
+    final activeProd = activeDef == null
+        ? ''
+        : _prodText(activeDef, activeBuilding.level);
+    final activeName = activeDef?.name ?? activeBuilding.buildingId;
+    final activeLvl = _levelLabel(activeBuilding);
     return Scaffold(
       backgroundColor: AppTheme.canvas,
       body: SingleChildScrollView(
@@ -33,13 +79,13 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('TOPRAKLARIM', style: TextStyle(color: AppTheme.textTitle, fontSize: 22, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
-                      Text('Kararg\u00e2h Kalesi \u2022 Ba\u015fkent b\u00f6lgesi \u2022 12 toprak', style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+                      const Text('TOPRAKLARIM', style: TextStyle(color: AppTheme.textTitle, fontSize: 22, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 4),
+                      Text('Kararg\u00e2h Sv. $hqLevel \u2022 ${owned.length} yap\u0131l\u0131 arsa', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
                     ],
                   ),
                 ),
@@ -50,7 +96,7 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: AppTheme.gold),
                   ),
-                  child: const Text('BA\u015eKENT / Sv. 24 \u2022 9 / 16 ARSA', style: TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w600)),
+                  child: Text('${owned.where((b) => b.level > 0).length} / $totalPlots ARSA', style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
@@ -69,7 +115,7 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: _plots.length,
+              itemCount: owned.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 crossAxisSpacing: 12,
@@ -77,7 +123,11 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
                 childAspectRatio: 2.5,
               ),
               itemBuilder: (context, i) {
-                final item = _plots[i];
+                final b = owned[i];
+                final def = balance.buildings[b.buildingId];
+                final itemName = def?.name ?? b.buildingId;
+                final itemProd = def == null ? '—' : _prodText(def, b.level);
+                final itemStatus = _statusLabel(b);
                 final sel = _selectedPlot == i;
                 return GestureDetector(
                   onTap: () => setState(() => _selectedPlot = i),
@@ -95,12 +145,14 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(item['name']!, style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 13)),
-                            Text(item['lvl']!, style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 12)),
+                            Expanded(
+                              child: Text(itemName, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 13)),
+                            ),
+                            Text('Sv. ${b.level}', style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 12)),
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text('${item['prod']} \u2022 ${item['status']}', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                        Text('$itemProd \u2022 $itemStatus', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -118,7 +170,7 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Se\u00e7ili Yap\u0131: ${active['name']} (${active['lvl']}) \u2022 ${active['prod']}', style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.w600)),
+                    child: Text('Se\u00e7ili Yap\u0131: $activeName ($activeLvl) \u2022 $activeProd', style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.w600)),
                   ),
                   ElevatedButton(
                     onPressed: () {},

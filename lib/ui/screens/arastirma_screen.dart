@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
-import '../../providers/game_state_provider.dart';
 
 class ArastirmaScreen extends ConsumerWidget {
   const ArastirmaScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(gameStateProvider);
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -125,7 +123,7 @@ class _TechNode extends StatelessWidget {
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(color: AppTheme.positive, width: 1),
                   ),
-                  child: const Text('UNLOCKED', style: TextStyle(fontSize: 8, color: AppTheme.positive)),
+                  child: const Text('AÇIK', style: TextStyle(fontSize: 8, color: AppTheme.positive)),
                 ),
             ],
           ),

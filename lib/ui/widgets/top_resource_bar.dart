@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../providers/game_clock_state.dart';
-
-
+import '../../core/engine/game_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/player_save_state.dart';
 import '../../models/resource_type.dart';
-import 'package:karargah/core/theme/app_theme.dart';
-import 'package:karargah/core/engine/game_engine.dart';
-import 'package:karargah/core/engine/ai_simulation.dart';
-import 'package:karargah/providers/game_clock_notifier.dart';
-import 'package:karargah/providers/game_state_provider.dart';
+import '../../providers/game_clock_notifier.dart';
+import '../../providers/game_clock_state.dart';
+import '../../providers/game_providers.dart';
+import '../../providers/game_state_provider.dart';
 
 class TopResourceBar extends ConsumerWidget {
   const TopResourceBar({super.key});
@@ -68,12 +65,12 @@ class _StateInfo extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('KÜLTAÇ DEVLETİ',
+            Text(save.stateName.toUpperCase(),
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       color: AppTheme.gold,
                       fontWeight: FontWeight.w700,
                     )),
-            Text('Çağ: Demir Çağı • Sv. 24',
+            Text('Karargâh Sv. ${save.buildings['karargah']?.level ?? 1}',
                 style: Theme.of(context).textTheme.labelSmall),
           ],
         ),
@@ -250,16 +247,18 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-class _RightCluster extends StatelessWidget {
+class _RightCluster extends ConsumerWidget {
   final GameClockState clock;
   final PlayerSaveState save;
   const _RightCluster({required this.clock, required this.save});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final balance = ref.watch(balanceProvider).value;
+    final power = balance == null ? 0 : GameEngine(balance).totalPower(save);
     return Row(
       children: [
-        _PowerBadge(power: save.notificationBadge > 0 ? 1284650 : 1284650),
+        _PowerBadge(power: power),
         const SizedBox(width: 8),
         _NotificationBell(badge: save.notificationBadge),
         const SizedBox(width: 8),

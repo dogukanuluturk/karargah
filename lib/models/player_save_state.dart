@@ -69,6 +69,17 @@ class ChatMessage {
       );
 }
 
+/// Oyun odak türü — başlangıç bonusu belirler.
+enum FocusType { tarim, ithalatihracat, dengeli }
+
+extension FocusTypeX on FocusType {
+  String get labelTr => switch (this) {
+        FocusType.tarim => 'Tarım Odaklı',
+        FocusType.ithalatihracat => 'İthalat / İhracat',
+        FocusType.dengeli => 'Dengeli',
+      };
+}
+
 /// Kök kayıt durumu — tek JSON yığını. Hive 'save_box' anahtarı altında durur.
 class PlayerSaveState {
   int schemaVersion;
@@ -101,6 +112,10 @@ class PlayerSaveState {
   /// Uygulamanın son kaydedildiği gerçek zaman (ms epoch).
   int lastSavedAtMs;
 
+  /// Oyun kurulumu: devlet adı ve odak seçimi.
+  String stateName;
+  FocusType focusType;
+
   /// Verilen kuyruk türü için kalan süreyi saniye cinsinden döner.
   /// Kuyruk boşsa null döner.
   int? getQueueRemainingSec(QueueKind kind) {
@@ -132,43 +147,67 @@ class PlayerSaveState {
     required this.notificationBadge,
     required this.elapsedGameSec,
     required this.lastSavedAtMs,
+    required this.stateName,
+    required this.focusType,
   });
 
-  factory PlayerSaveState.fresh({required int nowMs}) => PlayerSaveState(
-        schemaVersion: 1,
-        stocks: {
-          ResourceType.food: 5000,
-          ResourceType.wood: 4000,
-          ResourceType.stone: 3000,
-          ResourceType.iron: 800,
-          ResourceType.gold: 1500,
-        },
-        baseCaps: {
-          ResourceType.food: 60000,
-          ResourceType.wood: 50000,
-          ResourceType.stone: 50000,
-          ResourceType.iron: 20000,
-          ResourceType.gold: 10000,
-        },
-        buildings: {
-          'karargah': OwnedBuilding(buildingId: 'karargah', level: 1),
-          'tarla': OwnedBuilding(buildingId: 'tarla', level: 2),
-          'kereste_atolyesi':
-              OwnedBuilding(buildingId: 'kereste_atolyesi', level: 1),
-          'kisla': OwnedBuilding(buildingId: 'kisla', level: 1),
-        },
-        constructionQueue: [],
-        trainingQueue: [],
-        researchQueue: [],
-        expeditionQueue: [],
-        troopCounts: {'asker': 25},
-        completedResearch: {},
-        regions: [],
-        allianceChat: [],
-        notificationBadge: 0,
-        elapsedGameSec: 146 * 86400 + 14 * 3600 + 32 * 60 + 8,
-        lastSavedAtMs: nowMs,
-      );
+  /// Odak bonusu ile taze başlangıç (GÜN 1). stateName boşsa 'Kültâc Devleti'.
+  factory PlayerSaveState.fresh({
+    required int nowMs,
+    String? stateName,
+    FocusType focusType = FocusType.dengeli,
+  }) {
+    final base = focusType == FocusType.tarim;
+    final trade = focusType == FocusType.ithalatihracat;
+    final stocks = <ResourceType, double>{
+      ResourceType.food: _defaultStocks[ResourceType.food]!,
+      ResourceType.wood: base ? (_defaultStocks[ResourceType.wood]! * 1.5) : _defaultStocks[ResourceType.wood]!,
+      ResourceType.stone: base ? (_defaultStocks[ResourceType.stone]! * 1.5) : _defaultStocks[ResourceType.stone]!,
+      ResourceType.iron: _defaultStocks[ResourceType.iron]!,
+      ResourceType.gold: trade ? (_defaultStocks[ResourceType.gold]! * 1.5) : _defaultStocks[ResourceType.gold]!,
+    };
+    return PlayerSaveState(
+      schemaVersion: 1,
+      stocks: stocks,
+      baseCaps: _defaultCaps,
+      buildings: {
+        'karargah': OwnedBuilding(buildingId: 'karargah', level: 1),
+        'tarla': OwnedBuilding(buildingId: 'tarla', level: 1),
+        'kereste_atolyesi':
+            OwnedBuilding(buildingId: 'kereste_atolyesi', level: 1),
+        'kisla': OwnedBuilding(buildingId: 'kisla', level: 1),
+      },
+      constructionQueue: [],
+      trainingQueue: [],
+      researchQueue: [],
+      expeditionQueue: [],
+      troopCounts: {'asker': 10},
+      completedResearch: {},
+      regions: [],
+      allianceChat: [],
+      notificationBadge: 0,
+      elapsedGameSec: 0,
+      lastSavedAtMs: nowMs,
+      stateName: (stateName ?? 'Kültâc Devleti').trim().isEmpty ? 'Kültâc Devleti' : stateName!,
+      focusType: focusType,
+    );
+  }
+
+  static const Map<ResourceType, double> _defaultStocks = {
+    ResourceType.food: 3000,
+    ResourceType.wood: 2000,
+    ResourceType.stone: 1500,
+    ResourceType.iron: 500,
+    ResourceType.gold: 1000,
+  };
+
+  static const Map<ResourceType, double> _defaultCaps = {
+    ResourceType.food: 30000,
+    ResourceType.wood: 25000,
+    ResourceType.stone: 25000,
+    ResourceType.iron: 10000,
+    ResourceType.gold: 5000,
+  };
 
   Map<String, dynamic> toJson() => {
         'schemaVersion': schemaVersion,
@@ -186,6 +225,8 @@ class PlayerSaveState {
         'notificationBadge': notificationBadge,
         'elapsedGameSec': elapsedGameSec,
         'lastSavedAtMs': lastSavedAtMs,
+        'stateName': stateName,
+        'focusType': focusType.name,
       };
 
   factory PlayerSaveState.fromJson(Map<String, dynamic> j) => PlayerSaveState(
@@ -214,6 +255,13 @@ class PlayerSaveState {
         notificationBadge: (j['notificationBadge'] as num?)?.toInt() ?? 0,
         elapsedGameSec: (j['elapsedGameSec'] as num?)?.toInt() ?? 0,
         lastSavedAtMs: (j['lastSavedAtMs'] as num?)?.toInt() ?? 0,
+        stateName: j['stateName'] != null && (j['stateName'] as String).isNotEmpty
+            ? j['stateName'] as String
+            : 'Kültâc Devleti',
+        focusType: FocusType.values.firstWhere(
+          (e) => e.name == (j['focusType'] as String?),
+          orElse: () => FocusType.dengeli,
+        ),
       );
 
   static List<QueueItem> _qList(dynamic raw) => ((raw as List?) ?? [])

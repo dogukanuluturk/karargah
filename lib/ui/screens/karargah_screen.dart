@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/engine/game_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/game_clock_notifier.dart';
+import '../../providers/game_providers.dart';
+import '../../models/defs.dart';
 import '../../models/player_save_state.dart';
 import '../../models/queue_item.dart';
 import '../../models/resource_type.dart';
@@ -14,10 +17,17 @@ class KarargahScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stateAsync = ref.watch(gameStateProvider);
     final state = stateAsync.value!;
-    final clock = ref.watch(gameClockProvider);
-    final army = state.troopCounts['total'] ?? 0;
-    final armyCap = state.baseCaps[ResourceType.iron] ?? 24000;
-    final capPct = ((army / armyCap) * 100).toStringAsFixed(0);
+    final day = ref.watch(gameClockProvider.select((c) => c.day));
+    final balance = ref.watch(balanceProvider).value;
+    final engine = balance == null ? null : GameEngine(balance);
+
+    final hqLevel = engine?.hqLevel(state) ?? 1;
+    final totalPower = engine?.totalPower(state) ?? 0;
+    final army = engine?.troopCount(state) ?? 0;
+    var armyCap = engine?.troopCap(state) ?? 0;
+    if (armyCap <= 0) armyCap = 100;
+    final ownedRegions = engine?.ownedRegions(state) ?? 0;
+    final capPct = ((army / armyCap) * 100).clamp(0, 999).toStringAsFixed(0);
 
     return Scaffold(
       backgroundColor: AppTheme.canvas,
@@ -45,7 +55,7 @@ class KarargahScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppTheme.gold),
                   ),
-                  child: const Text('GÜN 147 • KOMUTA MERKEZİ', style: TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.bold)),
+                  child: Text('GÜN $day • KOMUTA MERKEZİ', style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -75,15 +85,15 @@ class KarargahScreen extends ConsumerWidget {
                               ],
                             ),
                             const SizedBox(height: 12),
-                            const Row(
+                            Row(
                               children: [
-                                Icon(Icons.shield, color: AppTheme.gold, size: 32),
-                                SizedBox(width: 12),
+                                const Icon(Icons.shield, color: AppTheme.gold, size: 32),
+                                const SizedBox(width: 12),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('1.3M', style: TextStyle(color: AppTheme.gold, fontSize: 28, fontWeight: FontWeight.bold)),
-                                    Text('Güç +12.4% bu hafta', style: TextStyle(color: AppTheme.positive, fontSize: 12)),
+                                    Text(_fmtPower(totalPower), style: const TextStyle(color: AppTheme.gold, fontSize: 28, fontWeight: FontWeight.bold)),
+                                    Text('Toplam güç • Karargâh Sv. $hqLevel', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                                   ],
                                 ),
                               ],
@@ -91,17 +101,17 @@ class KarargahScreen extends ConsumerWidget {
                             const SizedBox(height: 18),
                             Row(
                               children: [
-                                _statBox('TOPRAK', state.regions.length.toString(), '+2 yeni bölge'),
+                                _statBox('TOPRAK', ownedRegions.toString(), '${state.regions.length - ownedRegions} bölge fethedilmeyi bekliyor'),
                                 _statBox('ORDU', '$army / $armyCap', 'Kapasite %$capPct'),
-                                _statBox('MORAL', state.notificationBadge > 0 ? '92%' : '88%', 'Yüksek başarılıklık'),
+                                _statBox('KUYRUK', _activeQueueCount(state).toString(), 'aktif iş'),
                               ],
                             ),
                             const SizedBox(height: 18),
-                            const Row(
+                            Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('GÜLİM GELİŞİMİ', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-                                Text('Son 7 gün +141.200', style: TextStyle(color: AppTheme.positive, fontSize: 12, fontWeight: FontWeight.w600)),
+                                const Text('ÜRETİM (SAATLİK)', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
+                                Text(_prodSummary(engine, state), style: const TextStyle(color: AppTheme.positive, fontSize: 12, fontWeight: FontWeight.w600)),
                               ],
                             ),
                             const SizedBox(height: 10),
@@ -111,7 +121,7 @@ class KarargahScreen extends ConsumerWidget {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                                 decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.gold)),
-                                child: const Text('KULTAĞ EMİLİ ÇAĞI • Demir Çağı • Kuzey Vadisi', style: TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w600)),
+                                child: Text(state.focusType.labelTr.toUpperCase(), style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w600)),
                               ),
                             ),
                           ],
@@ -132,7 +142,7 @@ class KarargahScreen extends ConsumerWidget {
                                 const SizedBox(width: 12),
                                 _quickCard(Icons.build, 'Cephanelik', 'Teçhizat geliştir'),
                                 const SizedBox(width: 12),
-                                _quickCard(Icons.flag, 'Sefer Emirleri', '2 aktif hareket'),
+                                _quickCard(Icons.flag, 'Sefer Emirleri', '${state.expeditionQueue.length} aktif hareket'),
                               ],
                             ),
                           ],
@@ -163,17 +173,15 @@ class KarargahScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Row(
+                            Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('GELİŞTİRMELER', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-                                Text('2 / 3 inşaat süresi', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                                const Text('GELİŞTİRMELER', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
+                                Text('${state.constructionQueue.length} sırada', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
                               ],
                             ),
                             const SizedBox(height: 12),
-                            _buildQueueItem('Demir Ocağı', 'Seviye 8 → 9', _formatDuration(state.getQueueRemainingSec(QueueKind.construction) ?? 480), 0.72),
-                            const SizedBox(height: 10),
-                            _buildQueueItem('Surlar', 'Seviye 5 → 6', _formatDuration(state.getQueueRemainingSec(QueueKind.training) ?? 1680), 0.41),
+                            ..._queueWidgets(state, balance),
                             const SizedBox(height: 10),
                             Container(
                               width: double.infinity,
@@ -213,6 +221,56 @@ class KarargahScreen extends ConsumerWidget {
     );
   }
 
+  static String _fmtPower(int v) {
+    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)}M';
+    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}B';
+    return '$v';
+  }
+
+  static int _activeQueueCount(PlayerSaveState s) =>
+      s.constructionQueue.length +
+      s.trainingQueue.length +
+      s.researchQueue.length +
+      s.expeditionQueue.length;
+
+  /// En yüksek iki saatlik üretimi özetler: "Tahıl +900/sa • Odun +760/sa".
+  static String _prodSummary(GameEngine? engine, PlayerSaveState s) {
+    if (engine == null) return '•';
+    final hourly = engine.hourlyProduction(s);
+    final nonZero = hourly.entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    if (nonZero.isEmpty) return 'Üretim yok';
+    return nonZero
+        .take(2)
+        .map((e) => '${e.key.labelTr} +${e.value.round()}/sa')
+        .join(' • ');
+  }
+
+  static List<Widget> _queueWidgets(
+      PlayerSaveState s, BalanceData? balance) {
+    final entries = <(QueueItem, String)>[
+      for (final q in s.constructionQueue)
+        (q, balance?.buildings[q.refId]?.name ?? q.refId),
+      for (final q in s.trainingQueue)
+        (q, balance?.units[q.refId]?.name ?? q.refId),
+    ];
+    if (entries.isEmpty) {
+      return [
+        const SizedBox(height: 30),
+        const Center(
+          child: Text('Kuyruk boş', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+        ),
+      ];
+    }
+    return [
+      for (final (q, name) in entries)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _buildQueueItem(name, formatDuration(q.remainingSec), q.progress),
+        ),
+    ];
+  }
+
   static Widget _statBox(String title, String val, String sub) {
     return Expanded(
       child: Column(
@@ -250,7 +308,7 @@ class KarargahScreen extends ConsumerWidget {
     );
   }
 
-  static Widget _buildQueueItem(String name, String lvl, String time, double progress) {
+  static Widget _buildQueueItem(String name, String time, double progress) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.border)),
@@ -264,8 +322,6 @@ class KarargahScreen extends ConsumerWidget {
               Text(time, style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 12)),
             ],
           ),
-          const SizedBox(height: 2),
-          Text(lvl, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
           const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
@@ -283,14 +339,6 @@ class KarargahScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  static String _formatDuration(int? seconds) {
-    if (seconds == null || seconds <= 0) return '00:00:00';
-    final h = seconds ~/ 3600;
-    final m = (seconds % 3600) ~/ 60;
-    final s = seconds % 60;
-    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   static String formatDuration(int seconds) {

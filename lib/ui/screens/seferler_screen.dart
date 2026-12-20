@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
-import '../../providers/game_state_provider.dart';
 
 class SeferlerScreen extends ConsumerWidget {
   const SeferlerScreen({super.key});
 
-
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(gameStateProvider);
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -69,7 +65,7 @@ class SeferlerScreen extends ConsumerWidget {
           children: [
             const Text('HEDEF BÖLGELER', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
             const SizedBox(height: 8),
-            _RegionCard('KUZEY DIYARI', 'Saldırı', 120, 'Çok Yakın'),
+            _RegionCard('KUZEY DİYARI', 'Saldırı', 120, 'Çok Yakın'),
             const SizedBox(height: 6),
             _RegionCard('KUZEY GEÇİDİ', 'Savunma', 85, '2 gün kaldı'),
             const SizedBox(height: 6),
@@ -87,7 +83,7 @@ class SeferlerScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('GAZİMET ÖNİZLEME', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
+            const Text('GANİMET ÖNİZLEME', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
             const SizedBox(height: 8),
             _LootCard('Odun', '15.000', true),
             const SizedBox(height: 4),
