@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
+import '../widgets/info_dialog.dart';
 
 class DiplomasiScreen extends ConsumerWidget {
   const DiplomasiScreen({super.key});
@@ -44,11 +45,29 @@ class DiplomasiScreen extends ConsumerWidget {
             children: [
               const Text('DIPLOMATİK SEÇENEKLER', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
               const SizedBox(height: 8),
-              _DiplomacyCard('Saldırmazlık Paktı', 'Ortak tehditlere karşı birlikte savunma', '+10 ay ilişki bonusu', true),
+              _DiplomacyCard('Saldırmazlık Paktı', 'Ortak tehditlere karşı birlikte savunma', '+10 ay ilişki bonusu', true, onTap: () => InfoDialog.show(
+                context,
+                title: 'Saldırmazlık Paktı',
+                status: 'İşlem yapılıyor',
+                description: 'Ortak tehditlere karşı birlikte savunma yolu açıldı.',
+                actionLabel: 'Tamam',
+              )),
               const SizedBox(height: 8),
-              _DiplomacyCard('Ticaret Antlaşması', 'Karşılıklı ticaret yollarını açar', '+%15 kaynak değişimi', false),
+              _DiplomacyCard('Ticaret Antlaşması', 'Karşılıklı ticaret yollarını açar', '+%15 kaynak değişimi', false, onTap: () => InfoDialog.show(
+                context,
+                title: 'Ticaret Antlaşması',
+                status: 'Müzakerede',
+                description: 'Karşılıklı ticaret yollarını açmak için müzakereler başlatıldı.',
+                actionLabel: 'Tamam',
+              )),
               const SizedBox(height: 8),
-              _DiplomacyCard('Savaş İlanı', 'Komşu bölgelere savaş aç', 'Durum: İttifak gerektirir', true),
+              _DiplomacyCard('Savaş İlanı', 'Komşu bölgelere savaş aç', 'Durum: İttifak gerektirir', true, onTap: () => InfoDialog.show(
+                context,
+                title: 'Savaş İlanı',
+                status: 'İttifak gerektirir',
+                description: 'Savaş açmadan önce ittifakınızı sağlamalısınız.',
+                actionLabel: 'Tamam',
+              )),
             ],
           ),
         ),
@@ -67,9 +86,21 @@ class DiplomasiScreen extends ConsumerWidget {
             children: [
               const Text('PAKT KUYRUĞU', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
               const SizedBox(height: 8),
-              _PactItem('Saldırmazlık Paktı • KUZEY DİYARI • Durum: Sürüyor', '+10 ay ilişki bonusu', '00:12:34 kaldı'),
+              _PactItem('Saldırmazlık Paktı • KUZEY DİYARI • Durum: Sürüyor', '+10 ay ilişki bonusu', '00:12:34 kaldı', onTap: () => InfoDialog.show(
+                context,
+                title: 'Saldırmazlık Paktı',
+                status: 'Sürüyor',
+                description: 'Ortak tehditlere karşı juntos savunma aktif.',
+                actionLabel: 'Tamam',
+              )),
               const Divider(color: AppTheme.border),
-              _PactItem('Ticaret Antlaşması • GÜNEY TARLA • Durum: Müzakerede', '+%15 ticaret faydası bekleniyor', '15:23:45 kaldı'),
+              _PactItem('Ticaret Antlaşması • GÜNEY TARLA • Durum: Müzakerede', '+%15 ticaret faydası bekleniyor', '15:23:45 kaldı', onTap: () => InfoDialog.show(
+                context,
+                title: 'Ticaret Antlaşması',
+                status: 'Müzakerede',
+                description: 'Ticaret yolları açılması için müzakereler yapılıyor.',
+                actionLabel: 'Tamam',
+              )),
             ],
           ),
         ),
@@ -83,13 +114,16 @@ class _DiplomacyCard extends StatelessWidget {
   final String description;
   final String benefit;
   final bool unlocked;
+  final VoidCallback? onTap;
 
-  const _DiplomacyCard(this.title, this.description, this.benefit, this.unlocked);
+  const _DiplomacyCard(this.title, this.description, this.benefit, this.unlocked, {this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final color = unlocked ? AppTheme.gold : AppTheme.textMuted;
-    return Container(
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppTheme.cardInner,
@@ -121,6 +155,7 @@ class _DiplomacyCard extends StatelessWidget {
           Text(benefit, style: TextStyle(fontSize: 10, color: AppTheme.gold)),
         ],
       ),
+      ),
     );
   }
 }
@@ -129,12 +164,15 @@ class _PactItem extends StatelessWidget {
   final String name;
   final String benefit;
   final String time;
+  final VoidCallback? onTap;
 
-  const _PactItem(this.name, this.benefit, this.time);
+  const _PactItem(this.name, this.benefit, this.time, {this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
         color: AppTheme.cardInner,
@@ -154,6 +192,7 @@ class _PactItem extends StatelessWidget {
           ),
           Text(time, style: TextStyle(fontSize: 9, color: AppTheme.textSecondary)),
         ],
+      ),
       ),
     );
   }

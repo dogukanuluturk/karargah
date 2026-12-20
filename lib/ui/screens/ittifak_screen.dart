@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/game_state_provider.dart';
+import '../widgets/info_dialog.dart';
 
 class IttifakScreen extends ConsumerWidget {
   const IttifakScreen({super.key});
@@ -64,7 +65,13 @@ class IttifakScreen extends ConsumerWidget {
               ranking: 'Güç • Sıralama #18',
               actions: [
                 ElevatedButton.icon(
-                  onPressed: () {},
+                  onPressed: () => InfoDialog.show(
+                    context,
+                    title: 'Yardım İste',
+                    status: 'İttifak • KUZ',
+                    description: 'Muhafız birliğinden yardım isteyebilirsiniz. Yardım talebi gönderilecek.',
+                    actionLabel: 'Talep Gönder',
+                  ),
                   icon: const Icon(Icons.handshake, size: 14),
                   label: const Text('Yardım İste'),
                   style: ElevatedButton.styleFrom(
@@ -76,7 +83,13 @@ class IttifakScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 6),
                 ElevatedButton.icon(
-                  onPressed: () {},
+                  onPressed: () => InfoDialog.show(
+                    context,
+                    title: 'Katkı Yap',
+                    status: 'İttifak • KUZ',
+                    description: 'Katkı yaparak üye sayısını ve ittifakı güçlendirebilirsiniz.',
+                    actionLabel: 'Katkı Yap',
+                  ),
                   icon: const Icon(Icons.add, size: 14),
                   label: const Text('Katkı Yap'),
                   style: ElevatedButton.styleFrom(
@@ -242,9 +255,18 @@ class _TableRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
+    return GestureDetector(
+      onTap: () => InfoDialog.show(
+        context,
+        title: '$col1 • $col2',
+        status: 'Rütbe: $col2',
+        description: 'Üye bilgileri: Seviye $col3, Güç $col4, Durum: $col5.',
+        details: {'Seviye': col3, 'Güç': col4, 'Durum': col5},
+        actionLabel: 'Kapat',
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
         children: [
           Expanded(child: Text(col1, style: const TextStyle(fontSize: 10))),
           Expanded(child: Text(col2, style: const TextStyle(fontSize: 10))),
@@ -252,6 +274,7 @@ class _TableRow extends StatelessWidget {
           Expanded(child: Text(col4, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600))),
           const Expanded(child: Text('Çevrimiçi', style: TextStyle(fontSize: 10, color: AppTheme.positive))),
         ],
+      ),
       ),
     );
   }
@@ -304,7 +327,13 @@ class _ChatPanel extends StatelessWidget {
               const Expanded(child: Text('Mesaj yaz...', style: TextStyle(color: AppTheme.textMuted, fontSize: 11))),
               const SizedBox(width: 8),
               ElevatedButton(
-                onPressed: () {},
+                onPressed: () => InfoDialog.show(
+                  context,
+                  title: 'İttifak Sohbeti',
+                  status: 'Kanal: İttifak',
+                  description: 'Mesaj gönderimi için kanal seçimi yapılmalı. Gönderim sistemde bekliyor.',
+                  actionLabel: 'Tamam',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.gold,
                   foregroundColor: AppTheme.canvas,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../widgets/info_dialog.dart';
 
 class MagazaScreen extends StatelessWidget {
   const MagazaScreen({super.key});
@@ -36,7 +37,15 @@ class MagazaScreen extends StatelessWidget {
               ),
               itemBuilder: (context, i) {
                 final it = items[i];
-                return Container(
+                return GestureDetector(
+                  onTap: () => InfoDialog.show(
+                    context,
+                    title: it.$1,
+                    status: it.$3,
+                    description: it.$2,
+                    actionLabel: 'Tamam',
+                  ),
+                  child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppTheme.card,
@@ -72,6 +81,7 @@ class MagazaScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
                 );
               },
             ),
