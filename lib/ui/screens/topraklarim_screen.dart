@@ -6,6 +6,7 @@ import '../../models/player_save_state.dart';
 import '../../models/resource_type.dart';
 import '../../providers/game_providers.dart';
 import '../../providers/game_state_provider.dart';
+import '../widgets/info_dialog.dart';
 
 class TopraklarimScreen extends ConsumerStatefulWidget {
   const TopraklarimScreen({super.key});
@@ -128,9 +129,25 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
                 final itemName = def?.name ?? b.buildingId;
                 final itemProd = def == null ? '—' : _prodText(def, b.level);
                 final itemStatus = _statusLabel(b);
+                final itemDesc = def?.desc ?? '';
                 final sel = _selectedPlot == i;
                 return GestureDetector(
                   onTap: () => setState(() => _selectedPlot = i),
+                  onLongPress: () => InfoDialog.show(
+                    context,
+                    title: itemName,
+                    status: 'Sv. ${b.level} • $itemStatus',
+                    description: itemDesc.isNotEmpty
+                        ? itemDesc
+                        : '$itemName arsada Sv. ${b.level} seviyesinde. '
+                            'Şu anki getiri: $itemProd.',
+                    details: {
+                      'Üretim': itemProd,
+                      'Durum': itemStatus,
+                      'Seviye': 'Sv. ${b.level}',
+                    },
+                    actionLabel: 'Tamam',
+                  ),
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -173,7 +190,20 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
                     child: Text('Se\u00e7ili Yap\u0131: $activeName ($activeLvl) \u2022 $activeProd', style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.w600)),
                   ),
                   ElevatedButton(
-                    onPressed: () {},
+                    onPressed: () => InfoDialog.show(
+                      context,
+                      title: '$activeName \u2022 Geli\u015ftirme',
+                      status: '$activeLvl \u2022 ${_statusLabel(activeBuilding)}',
+                      description: activeDef == null
+                          ? '$activeName i\u00e7in geli\u015ftirme tan\u0131m\u0131 bulunamad\u0131.'
+                          : '${activeDef.name} bir sonraki seviyeye ta\u015f\u0131nd\u0131\u011f\u0131nda '
+                              'getirisi artar. Geli\u015ftirme, in\u015faat kuyru\u011funda s\u0131raya girer.',
+                      details: {
+                        'Mevcut getiri': activeProd.isEmpty ? '\u2014' : activeProd,
+                        'Seviye': '$activeLvl / Sv. ${activeDef?.maxLevel ?? '-'}',
+                      },
+                      actionLabel: 'Tamam',
+                    ),
                     style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas),
                     child: const Text('Yap\u0131y\u0131 Geli\u015ftir', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),

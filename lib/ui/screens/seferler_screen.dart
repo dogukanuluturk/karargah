@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
+import '../widgets/info_dialog.dart';
 
 class SeferlerScreen extends ConsumerWidget {
   const SeferlerScreen({super.key});
@@ -38,7 +39,19 @@ class SeferlerScreen extends ConsumerWidget {
     return SliverPadding(
       padding: const EdgeInsets.all(12),
       sliver: SliverToBoxAdapter(
-        child: Column(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => InfoDialog.show(
+            context,
+            title: 'Sefer İlerlemesi',
+            status: '%65 tamamlandı',
+            description:
+                'Aktif seferin hedefe ulaşma oranı %65. Ordular yolda; ilerleme '
+                'zamanla kendiliğinden artar.',
+            details: {'İlerleme': '%65', 'Aktif hedef': '3 bölge'},
+            actionLabel: 'Tamam',
+          ),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('SEFER İLERLEME', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
@@ -51,6 +64,7 @@ class SeferlerScreen extends ConsumerWidget {
             const SizedBox(height: 4),
             const Text('65% hedefe ulaşıldı', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
           ],
+          ),
         ),
       ),
     );
@@ -108,32 +122,51 @@ class _RegionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = status == 'Saldırı' ? AppTheme.danger : status == 'Savunma' ? AppTheme.positive : AppTheme.textSecondary;
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: AppTheme.cardInner,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.border, width: 1),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => InfoDialog.show(
+        context,
+        title: region,
+        status: '$status • $time',
+        description: switch (status) {
+          'Saldırı' => '$region bölgesine saldırı seferin sürüyor. Hedefe $distance km kaldı.',
+          'Savunma' => '$region bölgesinde savunma görevlisin. Surlar $distance km uzakta.',
+          _ => '$region bölgesine keşif birliğin yolda. Hedefe $distance km kaldı.',
+        },
+        details: {
+          'Görev': status,
+          'Mesafe': '$distance km',
+          'Varış': time,
+        },
+        actionLabel: 'Tamam',
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(region, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.20),
-              borderRadius: BorderRadius.circular(99),
-              border: Border.all(color: color, width: 1),
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: AppTheme.cardInner,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.border, width: 1),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(region, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             ),
-            child: Text(status, style: TextStyle(fontSize: 10, color: color)),
-          ),
-          const SizedBox(width: 8),
-          Text('$distance km', style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
-          const SizedBox(width: 4),
-          Text(time, style: const TextStyle(fontSize: 10, color: AppTheme.textMuted)),
-        ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.20),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: color, width: 1),
+              ),
+              child: Text(status, style: TextStyle(fontSize: 10, color: color)),
+            ),
+            const SizedBox(width: 8),
+            Text('$distance km', style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
+            const SizedBox(width: 4),
+            Text(time, style: const TextStyle(fontSize: 10, color: AppTheme.textMuted)),
+          ],
+        ),
       ),
     );
   }
@@ -149,12 +182,29 @@ class _LootCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = sufficient ? AppTheme.positive : AppTheme.danger;
-    return Row(
-      children: [
-        Text(type, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-        const Spacer(),
-        Text(amount, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
-      ],
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => InfoDialog.show(
+        context,
+        title: '$type Ganimeti',
+        status: sufficient ? 'Yeterli' : 'Eksik',
+        description: sufficient
+            ? 'Sefer sonunda ~$amount $type ganimet bekleniyor. Ganimet, ordu döndüğünde hazinenize eklenir.'
+            : '~$amount $type hedefleniyor ama mevcut ordun bu miktara ulaşamıyor. Daha büyük bir sefer düzenle.',
+        details: {
+          'Kaynak': type,
+          'Beklenen': amount,
+          'Durum': sufficient ? 'Karşılanıyor' : 'Karşılanmıyor',
+        },
+        actionLabel: 'Tamam',
+      ),
+      child: Row(
+        children: [
+          Text(type, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+          const Spacer(),
+          Text(amount, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+        ],
+      ),
     );
   }
 }

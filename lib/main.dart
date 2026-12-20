@@ -47,7 +47,7 @@ class _KultacStrategyAppState extends ConsumerState<KultacStrategyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Kültâc Devleti',
+      title: 'Karargâh',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
       home: _home ?? const Scaffold(

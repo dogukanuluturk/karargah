@@ -9,6 +9,7 @@ import '../../models/defs.dart';
 import '../../models/player_save_state.dart';
 import '../../models/queue_item.dart';
 import '../../models/resource_type.dart';
+import '../widgets/info_dialog.dart';
 
 class KarargahScreen extends ConsumerWidget {
   const KarargahScreen({super.key});
@@ -118,10 +119,26 @@ class KarargahScreen extends ConsumerWidget {
                             SizedBox(height: 140, width: double.infinity, child: CustomPaint(painter: _PowerChartPainter())),
                             const SizedBox(height: 12),
                             Center(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                                decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.gold)),
-                                child: Text(state.focusType.labelTr.toUpperCase(), style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w600)),
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => InfoDialog.show(
+                                  context,
+                                  title: 'Devlet Odaklanması',
+                                  status: state.focusType.labelTr,
+                                  description:
+                                      'Odaklanması, kaynak üretimini yönlendirdiğin devlet siyasetidir. '
+                                      'Odak değiştirmek için Ayarlar ekranını kullanabilirsin.',
+                                  details: {
+                                    'Karargâh Seviyesi': 'Sv. $hqLevel',
+                                    'Aktif kuyruk': '${_activeQueueCount(state)} iş',
+                                  },
+                                  actionLabel: 'Daha Sonra',
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                  decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.gold)),
+                                  child: Text(state.focusType.labelTr.toUpperCase(), style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w600)),
+                                ),
                               ),
                             ),
                           ],
@@ -138,11 +155,41 @@ class KarargahScreen extends ConsumerWidget {
                             const SizedBox(height: 12),
                             Row(
                               children: [
-                                _quickCard(Icons.groups, 'Kışla', 'Birim yetiştir'),
+                                _quickCard(
+                                  context,
+                                  Icons.groups,
+                                  'Kışla',
+                                  'Birim yetiştir',
+                                  'Kışla',
+                                  'Birimler ${state.trainingQueue.length} sırada',
+                                  'Kışlada yeni birlikler eğitirsin. Ordu ekranından eğitim kuyruğunu hızlandırabilir ya da yeni birlik ekleyebilirsin.',
+                                  {'Eğitimde': '${state.trainingQueue.length} sıra', 'Kapasite': '$army / $armyCap'},
+                                  'Tamam',
+                                ),
                                 const SizedBox(width: 12),
-                                _quickCard(Icons.build, 'Cephanelik', 'Teçhizat geliştir'),
+                                _quickCard(
+                                  context,
+                                  Icons.build,
+                                  'Cephanelik',
+                                  'Teçhizat geliştir',
+                                  'Cephanelik',
+                                  hqLevel >= 2 ? 'Aktif' : 'Beklemede',
+                                  'Cephanelik birliklerinin teçhizatını geliştirir. Geliştirme kuyruğundaki işleri Karargâh panelinden izleyebilirsin.',
+                                  {'Sırada': '${state.constructionQueue.length} iş'},
+                                  'Tamam',
+                                ),
                                 const SizedBox(width: 12),
-                                _quickCard(Icons.flag, 'Sefer Emirleri', '${state.expeditionQueue.length} aktif hareket'),
+                                _quickCard(
+                                  context,
+                                  Icons.flag,
+                                  'Sefer Emirleri',
+                                  '${state.expeditionQueue.length} aktif hareket',
+                                  'Sefer Emirleri',
+                                  '${state.expeditionQueue.length} aktif hareket',
+                                  'Sefer emirleri ordularının hareketlerini yönetir. Seferler ekranından hedef bölgeleri ve ilerlemeyi görebilirsin.',
+                                  {'Toplam güç': _fmtPower(totalPower)},
+                                  'Tamam',
+                                ),
                               ],
                             ),
                           ],
@@ -153,7 +200,19 @@ class KarargahScreen extends ConsumerWidget {
                         width: double.infinity,
                         height: 48,
                         child: ElevatedButton.icon(
-                          onPressed: () {},
+                          onPressed: () => InfoDialog.show(
+                            context,
+                            title: 'Sefer Başlatma',
+                            status: '${state.expeditionQueue.length} aktif sefer',
+                            description:
+                                'Yeni sefer için önce orduya bir komutan ve hedef bölge seçmen gerekiyor. '
+                                'Dünya Haritası ekranından hedef bölgeyi işaretleyip sefer düzenleyebilirsin.',
+                            details: {
+                              'Ordudaki birlik': '$army / $armyCap',
+                              'Fethedilen bölge': '$ownedRegions',
+                            },
+                            actionLabel: 'Tamam',
+                          ),
                           style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                           icon: const Icon(Icons.arrow_forward),
                           label: const Text('Seferi Başlat', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
@@ -181,19 +240,35 @@ class KarargahScreen extends ConsumerWidget {
                               ],
                             ),
                             const SizedBox(height: 12),
-                            ..._queueWidgets(state, balance),
+                            ..._queueWidgets(context, state, balance),
                             const SizedBox(height: 10),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(vertical: 18),
-                              decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.border)),
-                              child: const Column(
-                                children: [
-                                  Icon(Icons.add, color: AppTheme.textSecondary),
-                                  SizedBox(height: 4),
-                                  Text('+ Yeni inşaat', style: TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.w600, fontSize: 13)),
-                                  Text('Boş sıranı geliştir', style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
-                                ],
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => InfoDialog.show(
+                                context,
+                                title: 'Yeni İnşaat',
+                                status: '${state.constructionQueue.length} / 2 sıra dolu',
+                                description:
+                                    'Boş inşaat sırasında yeni bir yapı yükseltmesi başlatabilirsin. '
+                                    'Topraklarım ekranından istediğin yapıyı seçip geliştirmeye koy.',
+                                details: {
+                                  'Karargâh Seviyesi': 'Sv. $hqLevel',
+                                  'Sırada bekleyen': '${state.constructionQueue.length} iş',
+                                },
+                                actionLabel: 'Tamam',
+                              ),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(vertical: 18),
+                                decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.border)),
+                                child: const Column(
+                                  children: [
+                                    Icon(Icons.add, color: AppTheme.textSecondary),
+                                    SizedBox(height: 4),
+                                    Text('+ Yeni inşaat', style: TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.w600, fontSize: 13)),
+                                    Text('Boş sıranı geliştir', style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
@@ -204,7 +279,19 @@ class KarargahScreen extends ConsumerWidget {
                         width: double.infinity,
                         height: 48,
                         child: ElevatedButton.icon(
-                          onPressed: () {},
+                          onPressed: () => InfoDialog.show(
+                            context,
+                            title: 'Yapı Geliştirme',
+                            status: '${state.constructionQueue.length} iş sırada',
+                            description:
+                                'Geliştirme için kaynaklar ve boş inşaat sırası gerekir. '
+                                'Topraklarım ekranından yapmak istediğin yapıyı seç, yükseltme maliyetini orada görebilirsin.',
+                            details: {
+                              'Karargâh Seviyesi': 'Sv. $hqLevel',
+                              'Üretim': _prodSummary(engine, state),
+                            },
+                            actionLabel: 'Tamam',
+                          ),
                           style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                           icon: const Icon(Icons.arrow_forward),
                           label: const Text('Geliştir', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
@@ -247,7 +334,7 @@ class KarargahScreen extends ConsumerWidget {
   }
 
   static List<Widget> _queueWidgets(
-      PlayerSaveState s, BalanceData? balance) {
+      BuildContext context, PlayerSaveState s, BalanceData? balance) {
     final entries = <(QueueItem, String)>[
       for (final q in s.constructionQueue)
         (q, balance?.buildings[q.refId]?.name ?? q.refId),
@@ -266,7 +353,12 @@ class KarargahScreen extends ConsumerWidget {
       for (final (q, name) in entries)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: _buildQueueItem(name, formatDuration(q.remainingSec), q.progress),
+          child: _buildQueueItem(
+            context,
+            name,
+            formatDuration(q.remainingSec),
+            q.progress,
+          ),
         ),
     ];
   }
@@ -286,57 +378,102 @@ class KarargahScreen extends ConsumerWidget {
     );
   }
 
-  static Widget _quickCard(IconData icon, String title, String sub) {
+  static Widget _quickCard(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String sub,
+    String dlgTitle,
+    String dlgStatus,
+    String dlgDesc,
+    Map<String, String> dlgDetails,
+    String actionLabel,
+  ) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
-        decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: AppTheme.gold.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, color: AppTheme.gold, size: 22),
-            ),
-            const SizedBox(height: 10),
-            Text(title, style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 13)),
-            const SizedBox(height: 4),
-            Text(sub, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
-          ],
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => InfoDialog.show(
+          context,
+          title: dlgTitle,
+          status: dlgStatus,
+          description: dlgDesc,
+          details: dlgDetails,
+          actionLabel: actionLabel,
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+          decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: AppTheme.gold.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
+                child: Icon(icon, color: AppTheme.gold, size: 22),
+              ),
+              const SizedBox(height: 10),
+              Text(title, style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 13)),
+              const SizedBox(height: 4),
+              Text(sub, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  static Widget _buildQueueItem(String name, String time, double progress) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.border)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(name, style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 13)),
-              Text(time, style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 12)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(value: progress, minHeight: 5, backgroundColor: AppTheme.border, color: AppTheme.gold),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () {},
-              style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.gold), foregroundColor: AppTheme.gold, minimumSize: const Size(0, 30)),
-              child: const Text('Hızlandır', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+  static Widget _buildQueueItem(
+      BuildContext context, String name, String time, double progress) {
+    final pct = (progress * 100).toStringAsFixed(0);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => InfoDialog.show(
+        context,
+        title: name,
+        status: 'Kuyrukta • %$pct tamamlandı',
+        description:
+            '$name geliştirmesi sürüyor. Kalan süre bitince yapı otomatik olarak '
+            'bir üst seviyeye çıkar.',
+        details: {'Kalan süre': time, 'İlerleme': '%$pct'},
+        actionLabel: 'Tamam',
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.border)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(name, style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 13)),
+                Text(time, style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 12)),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(value: progress, minHeight: 5, backgroundColor: AppTheme.border, color: AppTheme.gold),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => InfoDialog.show(
+                  context,
+                  title: '$name • Hızlandırma',
+                  status: 'Kalan süre $time',
+                  description:
+                      'Kuyruğu hızlandırmak için hızlandırma kartı gerekir. '
+                      'Envanterinde yeterli hızlandırma yok; Mağaza ekranından bakabilirsin.',
+                  details: {'İlerleme': '%$pct'},
+                  actionLabel: 'Tamam',
+                ),
+                style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.gold), foregroundColor: AppTheme.gold, minimumSize: const Size(0, 30)),
+                child: const Text('Hızlandır', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

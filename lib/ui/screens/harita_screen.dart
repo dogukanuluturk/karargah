@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
+import '../widgets/info_dialog.dart';
 
 class HaritaScreen extends ConsumerStatefulWidget {
   const HaritaScreen({super.key});
@@ -115,13 +116,41 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
                     ),
                   ),
                   OutlinedButton(
-                    onPressed: () {},
+                    onPressed: () => InfoDialog.show(
+                      context,
+                      title: '${active['name']} \u2022 Ke\u015fif',
+                      status: active['type']!,
+                      description:
+                          'Ke\u015fif birli\u011fi g\u00f6ndererek b\u00f6lgenin savunma g\u00fcc\u00fcn\u00fc ve '
+                          'kaynaklar\u0131n\u0131 \u00f6\u011frenirsin. Ke\u015fif, sefer d\u00fczenlemeden \u00f6nce '
+                          'istihbarat toplaman\u0131 sa\u011flar.',
+                      details: {
+                        'H\u00e2kim': active['owner']!,
+                        'Koordinat': active['coord']!,
+                        'B\u00f6lge bonusu': active['bonus']!,
+                      },
+                      actionLabel: 'Ke\u015fif G\u00f6nder',
+                    ),
                     style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.gold), foregroundColor: AppTheme.gold),
                     child: const Text('Ke\u015fif G\u00f6nder'),
                   ),
                   const SizedBox(width: 10),
                   ElevatedButton(
-                    onPressed: () {},
+                    onPressed: () => InfoDialog.show(
+                      context,
+                      title: '${active['name']} \u2022 Sefer',
+                      status: active['type']!,
+                      description:
+                          'Bu b\u00f6lgeye sefer d\u00fczenlemek i\u00e7in ordundan bir komutan ve '
+                          'yeterli birlik se\u00e7men gerekir. Sefer ba\u015flad\u0131ktan sonra '
+                          'ilerlemeyi Seferler ekran\u0131ndan izleyebilirsin.',
+                      details: {
+                        'H\u00e2kim': active['owner']!,
+                        'Koordinat': active['coord']!,
+                        'B\u00f6lge bonusu': active['bonus']!,
+                      },
+                      actionLabel: 'Sefer D\u00fczenle',
+                    ),
                     style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas),
                     child: const Text('Sefer D\u00fczenle', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
@@ -136,10 +165,22 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
 
   Widget _mapPin(int idx, double fx, double fy, String title, Color color) {
     final sel = _selectedIdx == idx;
+    final r = _regions[idx];
     return Align(
       alignment: Alignment(fx * 2 - 1, fy * 2 - 1),
       child: GestureDetector(
         onTap: () => setState(() => _selectedIdx = idx),
+        onLongPress: () => InfoDialog.show(
+          context,
+          title: r['name']!,
+          status: r['type']!,
+          description: '${r['owner']} kontrolündeki bölge bonusu: ${r['bonus']}.',
+          details: {
+            'Hâkim': r['owner']!,
+            'Koordinat': r['coord']!,
+          },
+          actionLabel: 'Tamam',
+        ),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(

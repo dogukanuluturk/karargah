@@ -7,6 +7,7 @@ import '../../models/player_save_state.dart';
 import '../../models/queue_item.dart';
 import '../../providers/game_providers.dart';
 import '../../providers/game_state_provider.dart';
+import '../widgets/info_dialog.dart';
 
 class OrduScreen extends ConsumerStatefulWidget {
   const OrduScreen({super.key});
@@ -50,8 +51,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
           .fold(0, (a, q) => a + q.amount);
       if (unitRows.isNotEmpty) unitRows.add(const SizedBox(height: 10));
       unitRows.add(_unitCard(
-        u.name.toUpperCase(),
-        'T ${u.tier}',
+        u,
         count,
         power,
         ratio.toDouble(),
@@ -59,7 +59,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
       ));
     }
     if (unitRows.isEmpty) {
-      unitRows.add(_unitCard('ORDU YOK', 'T I', 0, 0, 0,
+      unitRows.add(_unitCard(null, 0, 0, 0,
           '\u0130lk birli\u011fini e\u011fit \u2022 Kapasite $troopCap'));
     }
 
@@ -82,7 +82,16 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
                     const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
             const SizedBox(width: 12),
             ElevatedButton(
-              onPressed: () {},
+              onPressed: () => InfoDialog.show(
+                context,
+                title: '$name \u2022 H\u0131zland\u0131rma',
+                status: '%$pct tamamland\u0131',
+                description:
+                    'E\u011fitimi h\u0131zland\u0131rmak i\u00e7in h\u0131zland\u0131rma kart\u0131 gerekir. '
+                    'Envanterinde kullan\u0131labilir h\u0131zland\u0131rma yok.',
+                details: {'\u0130lerleme': '%$pct', 'Kalan s\u00fcre': formatDuration(q.remainingSec)},
+                actionLabel: 'Tamam',
+              ),
               style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.gold,
                   foregroundColor: AppTheme.canvas,
@@ -185,55 +194,92 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
     return p;
   }
 
-  Widget _unitCard(String name, String tier, int count, int power, double ratio, String? badge) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(name, style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 14)),
-              Text(tier, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              const Text('G\u00fc\u00e7  ', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(value: ratio, minHeight: 5, backgroundColor: AppTheme.border, color: AppTheme.positive),
+  Widget _unitCard(UnitDef? u, int count, int power, double ratio, String? badge) {
+    final name = u?.name.toUpperCase() ?? 'ORDU YOK';
+    final tier = u == null ? 'T I' : 'T ${u.tier}';
+    final pct = (ratio * 100).toStringAsFixed(0);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => InfoDialog.show(
+        context,
+        title: name,
+        status: u == null ? 'Birlik yok' : '$tier • Mevcut $count birlik',
+        description: u == null
+            ? 'Ordunda henüz birlik yok. Kışla ekranından ilk birliğini eğitmeye başlayabilirsin.'
+            : (u.desc.isNotEmpty
+                ? u.desc
+                : '${u.name} birliğinin gücü tek başına ${u.power}. Ordu güç dağılımında payın %$pct.'),
+        details: {
+          if (u != null) 'Birlik başına güç': '${u.power}',
+          'Toplam güç': '$power',
+          'Güç payı': '%$pct',
+          if (badge != null) 'Eğitimde': badge,
+        },
+        actionLabel: u == null ? null : 'Eğit',
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(name, style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 14)),
+                Text(tier, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Text('G\u00fc\u00e7  ', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(value: ratio, minHeight: 5, backgroundColor: AppTheme.border, color: AppTheme.positive),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Text('$power', style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 13)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Text('Mevcut $count birlik', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-              if (badge != null) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(color: AppTheme.positive.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.positive)),
-                  child: Text(badge, style: const TextStyle(color: AppTheme.positive, fontSize: 11)),
+                const SizedBox(width: 12),
+                Text('$power', style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 13)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Text('Mevcut $count birlik', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                if (badge != null) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: AppTheme.positive.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.positive)),
+                    child: Text(badge, style: const TextStyle(color: AppTheme.positive, fontSize: 11)),
+                  ),
+                ],
+                const Spacer(),
+                ElevatedButton(
+                  onPressed: () => InfoDialog.show(
+                    context,
+                    title: '$name \u2022 E\u011fitim',
+                    status: u == null ? 'Birlik tan\u0131ms\u0131z' : '$tier \u2022 Mevcut $count birlik',
+                    description: u == null
+                        ? 'E\u011fitilecek birlik tan\u0131m\u0131 bulunamad\u0131.'
+                        : '${u.name} birli\u011fini e\u011fitmek i\u00e7in ${u.trainBuilding} gerekir. '
+                            'E\u011fitim kaynaklar\u0131 t\u00fcketir ve kuyru\u011fa s\u0131raya girer.',
+                    details: {
+                      if (u != null) 'E\u011fitim binas\u0131': u.trainBuilding,
+                      if (u != null) 'E\u011fitim s\u00fcresi': '${u.trainTimeSec} sn / birlik',
+                      'Mevcut': '$count birlik',
+                    },
+                    actionLabel: 'Tamam',
+                  ),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, minimumSize: const Size(0, 28)),
+                  child: const Text('E\u011fit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
               ],
-              const Spacer(),
-              ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, minimumSize: const Size(0, 28)),
-                child: const Text('E\u011fit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
