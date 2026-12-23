@@ -10,6 +10,7 @@ import '../../models/player_save_state.dart';
 import '../../models/queue_item.dart';
 import '../../models/resource_type.dart';
 import '../widgets/info_dialog.dart';
+import '../widgets/cephanelik_dialog.dart';
 
 class KarargahScreen extends ConsumerWidget {
   const KarargahScreen({super.key});
@@ -167,16 +168,24 @@ class KarargahScreen extends ConsumerWidget {
                                     'Tamam',
                                   ),
                                   const SizedBox(width: 12),
-                                  _quickCard(
-                                    context,
-                                    Icons.build,
-                                    'Cephanelik',
-                                    'Teçhizat geliştir',
-                                    'Cephanelik',
-                                    hqLevel >= 2 ? 'Aktif' : 'Beklemede',
-                                    'Cephanelik birliklerinin teçhizatını geliştirir. Geliştirme kuyruğundaki işleri Karargâh panelinden izleyebilirsin.',
-                                    {'Sırada': '${state.constructionQueue.length} iş'},
-                                    'Tamam',
+                                  Expanded(
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => showDialog(context: context, builder: (_) => const CephanelikDialog()),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+                                        decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
+                                        child: Column(
+                                          children: [
+                                            Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: AppTheme.gold.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.build, color: AppTheme.gold, size: 22)),
+                                            const SizedBox(height: 10),
+                                            const Text('Cephanelik', style: TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 13)),
+                                            const SizedBox(height: 4),
+                                            Text(hqLevel >= 2 ? 'Aktif' : 'Beklemede', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                   const SizedBox(width: 12),
                                   _quickCard(
@@ -249,19 +258,7 @@ class KarargahScreen extends ConsumerWidget {
                                 const SizedBox(height: 10),
                                 GestureDetector(
                                   behavior: HitTestBehavior.opaque,
-                                  onTap: () => InfoDialog.show(
-                                    context,
-                                    title: 'Yeni İnşaat',
-                                    status: '${state.constructionQueue.length} / 2 sıra dolu',
-                                    description:
-                                        'Boş inşaat sırasında yeni bir yapı yükseltmesi başlatabilirsin. '
-                                        'Topraklarım ekranından istediğin yapıyı seçip geliştirmeye koy.',
-                                    details: {
-                                      'Karargâh Seviyesi': 'Sv. $hqLevel',
-                                      'Sırada bekleyen': '${state.constructionQueue.length} iş',
-                                    },
-                                    actionLabel: 'Tamam',
-                                  ),
+                                  onTap: () => _showConstructionDialog(context, ref),
                                   child: Container(
                                     width: double.infinity,
                                     padding: const EdgeInsets.symmetric(vertical: 18),
@@ -285,19 +282,7 @@ class KarargahScreen extends ConsumerWidget {
                           width: double.infinity,
                           height: 48,
                           child: ElevatedButton.icon(
-                            onPressed: () => InfoDialog.show(
-                              context,
-                              title: 'Yapı Geliştirme',
-                              status: '${state.constructionQueue.length} iş sırada',
-                              description:
-                                  'Geliştirme için kaynaklar ve boş inşaat sırası gerekir. '
-                                  'Topraklarım ekranından yapmak istediğin yapıyı seç, yükseltme maliyetini orada görebilirsin.',
-                              details: {
-                                'Karargâh Seviyesi': 'Sv. $hqLevel',
-                                'Üretim': _prodSummary(engine, state),
-                              },
-                              actionLabel: 'Tamam',
-                            ),
+                            onPressed: () => _showConstructionDialog(context, ref),
                             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                             icon: const Icon(Icons.arrow_forward),
                             label: const Text('Geliştir', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
@@ -312,6 +297,67 @@ class KarargahScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  static void _showConstructionDialog(BuildContext context, WidgetRef ref) {
+    final state = ref.read(gameStateProvider).value!;
+    final balance = ref.read(balanceProvider).value!;
+    String? selected = balance.buildings.keys.first;
+    int amount = 1;
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setState) {
+        final def = selected == null ? null : balance.buildings[selected!];
+        final owned = state.buildings[selected!];
+        final level = owned?.level ?? 0;
+        final cost = def == null ? null : def.costForLevel(level + 1);
+        final time = def == null ? null : def.buildTimeSecForLevel(level + 1);
+        return AlertDialog(
+          backgroundColor: AppTheme.card,
+          title: const Text('Yeni İnşaat', style: TextStyle(color: AppTheme.gold)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButton<String>(
+                value: selected,
+                isExpanded: true,
+                items: balance.buildings.keys.map((id) => DropdownMenuItem(value: id, child: Text(balance.buildings[id]!.name))).toList(),
+                onChanged: (v) => setState(() => selected = v),
+              ),
+              const SizedBox(height: 12),
+              if (def != null) ...[
+                Text('Mevcut Sv. $level → ${level + 1}', style: const TextStyle(color: AppTheme.textTitle)),
+                const SizedBox(height: 8),
+                Text('Maliyet:', style: const TextStyle(color: AppTheme.textSecondary)),
+                for (final e in cost!.entries) Text('${e.key.labelTr}: ${e.value}', style: const TextStyle(color: AppTheme.textTitle, fontSize: 12)),
+                const SizedBox(height: 8),
+                Text('Süre: ${time}s', style: const TextStyle(color: AppTheme.gold)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
+            ElevatedButton(
+              onPressed: () {
+                if (selected == null) return;
+                final qi = QueueItem(
+                  id: DateTime.now().millisecondsSinceEpoch.toString(),
+                  kind: QueueKind.construction,
+                  refId: selected!,
+                  amount: amount,
+                  remainingSec: time ?? 60,
+                  totalSec: time ?? 60,
+                );
+                state.constructionQueue.add(qi);
+                ref.read(gameRepositoryProvider).saveSave(state);
+                Navigator.pop(ctx);
+              },
+              child: const Text('Kuyruğa Ekle'),
+            ),
+          ],
+        );
+      }),
     );
   }
 

@@ -8,6 +8,8 @@ import '../../models/queue_item.dart';
 import '../../providers/game_providers.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/info_dialog.dart';
+import '../widgets/egitim_dialog.dart';
+import '../widgets/komutan_dialog.dart';
 
 class OrduScreen extends ConsumerStatefulWidget {
   const OrduScreen({super.key});
@@ -334,20 +336,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
             width: double.infinity,
             height: 26,
             child: ElevatedButton(
-              onPressed: () => InfoDialog.show(
-                context,
-                title: '$name • Eğitim',
-                status: '$tier • Mevcut $count birlik',
-                description:
-                    '${u.name} birliğini eğitmek için ${u.trainBuilding} gerekir. '
-                    'Eğitim kaynakları tüketir ve kuyruğa sıraya girer.',
-                details: {
-                  'Eğitim binası': u.trainBuilding,
-                  'Eğitim süresi': '${u.trainTimeSec} sn / birlik',
-                  'Mevcut': '$count birlik',
-                },
-                actionLabel: 'Tamam',
-              ),
+              onPressed: () => showDialog(context: context, builder: (_) => const EgitimDialog()),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.gold,
                 foregroundColor: AppTheme.canvas,
@@ -835,12 +824,16 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const Text(
-                '1 Boş Slot',
-                style: TextStyle(
-                  color: AppTheme.gold,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => showDialog(context: context, builder: (_) => const KomutanDialog()),
+                child: const Text(
+                  '1 Boş Slot',
+                  style: TextStyle(
+                    color: AppTheme.gold,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -885,68 +878,72 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
     String status,
     Color statusColor,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.cardInner,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppTheme.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: color.withValues(alpha: 0.4)),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showDialog(context: context, builder: (_) => KomutanDialog(komutanAdi: name)),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.cardInner,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: AppTheme.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: color.withValues(alpha: 0.4)),
+              ),
+              child: Icon(icon, size: 16, color: color),
             ),
-            child: Icon(icon, size: 16, color: color),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    color: AppTheme.textTitle,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      color: AppTheme.textTitle,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 9,
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 9,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: statusColor.withValues(alpha: 0.5)),
-            ),
-            child: Text(
-              status,
-              style: TextStyle(
-                color: statusColor,
-                fontSize: 8,
-                fontWeight: FontWeight.bold,
+                ],
               ),
             ),
-          ),
-        ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: statusColor.withValues(alpha: 0.5)),
+              ),
+              child: Text(
+                status,
+                style: TextStyle(
+                  color: statusColor,
+                  fontSize: 8,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
