@@ -32,10 +32,9 @@ class KarargahScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppTheme.canvas,
-      body: SingleChildScrollView(
+      body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
@@ -61,246 +60,254 @@ class KarargahScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 18),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.border)),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('DEVLET DURUMU', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(color: AppTheme.positive.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.positive)),
-                                  child: const Text('İSTİKRARLI', style: TextStyle(color: AppTheme.positive, fontSize: 11, fontWeight: FontWeight.bold)),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.border)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('DEVLET DURUMU', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(color: AppTheme.positive.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.positive)),
+                                    child: const Text('İSTİKRARLI', style: TextStyle(color: AppTheme.positive, fontSize: 11, fontWeight: FontWeight.bold)),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  const Icon(Icons.shield, color: AppTheme.gold, size: 32),
+                                  const SizedBox(width: 12),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(_fmtPower(totalPower), style: const TextStyle(color: AppTheme.gold, fontSize: 28, fontWeight: FontWeight.bold)),
+                                      Text('Toplam güç • Karargâh Sv. $hqLevel', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 18),
+                              Row(
+                                children: [
+                                  _statBox('TOPRAK', ownedRegions.toString(), '${state.regions.length - ownedRegions} bölge fethedilmeyi bekliyor'),
+                                  _statBox('ORDU', '$army / $armyCap', 'Kapasite %$capPct'),
+                                  _statBox('KUYRUK', _activeQueueCount(state).toString(), 'aktif iş'),
+                                ],
+                              ),
+                              const SizedBox(height: 18),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('ÜRETİM (SAATLİK)', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
+                                  Text(_prodSummary(engine, state), style: const TextStyle(color: AppTheme.positive, fontSize: 12, fontWeight: FontWeight.w600)),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              SizedBox(height: 85, width: double.infinity, child: CustomPaint(painter: _PowerChartPainter())),
+                              const SizedBox(height: 12),
+                              Center(
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => InfoDialog.show(
+                                    context,
+                                    title: 'Devlet Odaklanması',
+                                    status: state.focusType.labelTr,
+                                    description:
+                                        'Odaklanması, kaynak üretimini yönlendirdiğin devlet siyasetidir. '
+                                        'Odak değiştirmek için Ayarlar ekranını kullanabilirsin.',
+                                    details: {
+                                      'Karargâh Seviyesi': 'Sv. $hqLevel',
+                                      'Aktif kuyruk': '${_activeQueueCount(state)} iş',
+                                    },
+                                    actionLabel: 'Daha Sonra',
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                    decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.gold)),
+                                    child: Text(state.focusType.labelTr.toUpperCase(), style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w600)),
+                                  ),
                                 ),
-                              ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.border)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('HIZLI KOMUTLAR', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  _quickCard(
+                                    context,
+                                    Icons.groups,
+                                    'Kışla',
+                                    'Birim yetiştir',
+                                    'Kışla',
+                                    'Birimler ${state.trainingQueue.length} sırada',
+                                    'Kışlada yeni birlikler eğitirsin. Ordu ekranından eğitim kuyruğunu hızlandırabilir ya da yeni birlik ekleyebilirsin.',
+                                    {'Eğitimde': '${state.trainingQueue.length} sıra', 'Kapasite': '$army / $armyCap'},
+                                    'Tamam',
+                                  ),
+                                  const SizedBox(width: 12),
+                                  _quickCard(
+                                    context,
+                                    Icons.build,
+                                    'Cephanelik',
+                                    'Teçhizat geliştir',
+                                    'Cephanelik',
+                                    hqLevel >= 2 ? 'Aktif' : 'Beklemede',
+                                    'Cephanelik birliklerinin teçhizatını geliştirir. Geliştirme kuyruğundaki işleri Karargâh panelinden izleyebilirsin.',
+                                    {'Sırada': '${state.constructionQueue.length} iş'},
+                                    'Tamam',
+                                  ),
+                                  const SizedBox(width: 12),
+                                  _quickCard(
+                                    context,
+                                    Icons.flag,
+                                    'Sefer Emirleri',
+                                    '${state.expeditionQueue.length} aktif hareket',
+                                    'Sefer Emirleri',
+                                    '${state.expeditionQueue.length} aktif hareket',
+                                    'Sefer emirleri ordularının hareketlerini yönetir. Seferler ekranından hedef bölgeleri ve ilerlemeyi görebilirsin.',
+                                    {'Toplam güç': _fmtPower(totalPower)},
+                                    'Tamam',
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    flex: 1,
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: () => InfoDialog.show(
+                              context,
+                              title: 'Sefer Başlatma',
+                              status: '${state.expeditionQueue.length} aktif sefer',
+                              description:
+                                  'Yeni sefer için önce orduya bir komutan ve hedef bölge seçmen gerekiyor. '
+                                  'Dünya Haritası ekranından hedef bölgeyi işaretleyip sefer düzenleyebilirsin.',
+                              details: {
+                                'Ordudaki birlik': '$army / $armyCap',
+                                'Fethedilen bölge': '$ownedRegions',
+                              },
+                              actionLabel: 'Tamam',
                             ),
-                            const SizedBox(height: 12),
-                            Row(
+                            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                            icon: const Icon(Icons.arrow_forward),
+                            label: const Text('Seferi Başlat', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.border)),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.shield, color: AppTheme.gold, size: 32),
-                                const SizedBox(width: 12),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(_fmtPower(totalPower), style: const TextStyle(color: AppTheme.gold, fontSize: 28, fontWeight: FontWeight.bold)),
-                                    Text('Toplam güç • Karargâh Sv. $hqLevel', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                                    const Text('GELİŞTİRMELER', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
+                                    Text('${state.constructionQueue.length} sırada', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
                                   ],
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Row(
-                              children: [
-                                _statBox('TOPRAK', ownedRegions.toString(), '${state.regions.length - ownedRegions} bölge fethedilmeyi bekliyor'),
-                                _statBox('ORDU', '$army / $armyCap', 'Kapasite %$capPct'),
-                                _statBox('KUYRUK', _activeQueueCount(state).toString(), 'aktif iş'),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('ÜRETİM (SAATLİK)', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-                                Text(_prodSummary(engine, state), style: const TextStyle(color: AppTheme.positive, fontSize: 12, fontWeight: FontWeight.w600)),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            SizedBox(height: 140, width: double.infinity, child: CustomPaint(painter: _PowerChartPainter())),
-                            const SizedBox(height: 12),
-                            Center(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => InfoDialog.show(
-                                  context,
-                                  title: 'Devlet Odaklanması',
-                                  status: state.focusType.labelTr,
-                                  description:
-                                      'Odaklanması, kaynak üretimini yönlendirdiğin devlet siyasetidir. '
-                                      'Odak değiştirmek için Ayarlar ekranını kullanabilirsin.',
-                                  details: {
-                                    'Karargâh Seviyesi': 'Sv. $hqLevel',
-                                    'Aktif kuyruk': '${_activeQueueCount(state)} iş',
-                                  },
-                                  actionLabel: 'Daha Sonra',
+                                const SizedBox(height: 12),
+                                Expanded(
+                                  child: ListView(
+                                    children: _queueWidgets(context, state, balance),
+                                  ),
                                 ),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                                  decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.gold)),
-                                  child: Text(state.focusType.labelTr.toUpperCase(), style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w600)),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.border)),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('HIZLI KOMUTLAR', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                _quickCard(
-                                  context,
-                                  Icons.groups,
-                                  'Kışla',
-                                  'Birim yetiştir',
-                                  'Kışla',
-                                  'Birimler ${state.trainingQueue.length} sırada',
-                                  'Kışlada yeni birlikler eğitirsin. Ordu ekranından eğitim kuyruğunu hızlandırabilir ya da yeni birlik ekleyebilirsin.',
-                                  {'Eğitimde': '${state.trainingQueue.length} sıra', 'Kapasite': '$army / $armyCap'},
-                                  'Tamam',
-                                ),
-                                const SizedBox(width: 12),
-                                _quickCard(
-                                  context,
-                                  Icons.build,
-                                  'Cephanelik',
-                                  'Teçhizat geliştir',
-                                  'Cephanelik',
-                                  hqLevel >= 2 ? 'Aktif' : 'Beklemede',
-                                  'Cephanelik birliklerinin teçhizatını geliştirir. Geliştirme kuyruğundaki işleri Karargâh panelinden izleyebilirsin.',
-                                  {'Sırada': '${state.constructionQueue.length} iş'},
-                                  'Tamam',
-                                ),
-                                const SizedBox(width: 12),
-                                _quickCard(
-                                  context,
-                                  Icons.flag,
-                                  'Sefer Emirleri',
-                                  '${state.expeditionQueue.length} aktif hareket',
-                                  'Sefer Emirleri',
-                                  '${state.expeditionQueue.length} aktif hareket',
-                                  'Sefer emirleri ordularının hareketlerini yönetir. Seferler ekranından hedef bölgeleri ve ilerlemeyi görebilirsin.',
-                                  {'Toplam güç': _fmtPower(totalPower)},
-                                  'Tamam',
+                                const SizedBox(height: 10),
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => InfoDialog.show(
+                                    context,
+                                    title: 'Yeni İnşaat',
+                                    status: '${state.constructionQueue.length} / 2 sıra dolu',
+                                    description:
+                                        'Boş inşaat sırasında yeni bir yapı yükseltmesi başlatabilirsin. '
+                                        'Topraklarım ekranından istediğin yapıyı seçip geliştirmeye koy.',
+                                    details: {
+                                      'Karargâh Seviyesi': 'Sv. $hqLevel',
+                                      'Sırada bekleyen': '${state.constructionQueue.length} iş',
+                                    },
+                                    actionLabel: 'Tamam',
+                                  ),
+                                  child: Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(vertical: 18),
+                                    decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.border)),
+                                    child: const Column(
+                                      children: [
+                                        Icon(Icons.add, color: AppTheme.textSecondary),
+                                        SizedBox(height: 4),
+                                        Text('+ Yeni inşaat', style: TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.w600, fontSize: 13)),
+                                        Text('Boş sıranı geliştir', style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton.icon(
-                          onPressed: () => InfoDialog.show(
-                            context,
-                            title: 'Sefer Başlatma',
-                            status: '${state.expeditionQueue.length} aktif sefer',
-                            description:
-                                'Yeni sefer için önce orduya bir komutan ve hedef bölge seçmen gerekiyor. '
-                                'Dünya Haritası ekranından hedef bölgeyi işaretleyip sefer düzenleyebilirsin.',
-                            details: {
-                              'Ordudaki birlik': '$army / $armyCap',
-                              'Fethedilen bölge': '$ownedRegions',
-                            },
-                            actionLabel: 'Tamam',
                           ),
-                          style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                          icon: const Icon(Icons.arrow_forward),
-                          label: const Text('Seferi Başlat', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  flex: 1,
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.border)),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('GELİŞTİRMELER', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-                                Text('${state.constructionQueue.length} sırada', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
-                              ],
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: () => InfoDialog.show(
+                              context,
+                              title: 'Yapı Geliştirme',
+                              status: '${state.constructionQueue.length} iş sırada',
+                              description:
+                                  'Geliştirme için kaynaklar ve boş inşaat sırası gerekir. '
+                                  'Topraklarım ekranından yapmak istediğin yapıyı seç, yükseltme maliyetini orada görebilirsin.',
+                              details: {
+                                'Karargâh Seviyesi': 'Sv. $hqLevel',
+                                'Üretim': _prodSummary(engine, state),
+                              },
+                              actionLabel: 'Tamam',
                             ),
-                            const SizedBox(height: 12),
-                            ..._queueWidgets(context, state, balance),
-                            const SizedBox(height: 10),
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => InfoDialog.show(
-                                context,
-                                title: 'Yeni İnşaat',
-                                status: '${state.constructionQueue.length} / 2 sıra dolu',
-                                description:
-                                    'Boş inşaat sırasında yeni bir yapı yükseltmesi başlatabilirsin. '
-                                    'Topraklarım ekranından istediğin yapıyı seçip geliştirmeye koy.',
-                                details: {
-                                  'Karargâh Seviyesi': 'Sv. $hqLevel',
-                                  'Sırada bekleyen': '${state.constructionQueue.length} iş',
-                                },
-                                actionLabel: 'Tamam',
-                              ),
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.symmetric(vertical: 18),
-                                decoration: BoxDecoration(color: AppTheme.cardInner, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.border)),
-                                child: const Column(
-                                  children: [
-                                    Icon(Icons.add, color: AppTheme.textSecondary),
-                                    SizedBox(height: 4),
-                                    Text('+ Yeni inşaat', style: TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.w600, fontSize: 13)),
-                                    Text('Boş sıranı geliştir', style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton.icon(
-                          onPressed: () => InfoDialog.show(
-                            context,
-                            title: 'Yapı Geliştirme',
-                            status: '${state.constructionQueue.length} iş sırada',
-                            description:
-                                'Geliştirme için kaynaklar ve boş inşaat sırası gerekir. '
-                                'Topraklarım ekranından yapmak istediğin yapıyı seç, yükseltme maliyetini orada görebilirsin.',
-                            details: {
-                              'Karargâh Seviyesi': 'Sv. $hqLevel',
-                              'Üretim': _prodSummary(engine, state),
-                            },
-                            actionLabel: 'Tamam',
+                            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                            icon: const Icon(Icons.arrow_forward),
+                            label: const Text('Geliştir', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                           ),
-                          style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                          icon: const Icon(Icons.arrow_forward),
-                          label: const Text('Geliştir', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

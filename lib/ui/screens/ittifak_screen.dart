@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
-import '../../providers/game_state_provider.dart';
 import '../widgets/info_dialog.dart';
 
 class IttifakScreen extends ConsumerWidget {

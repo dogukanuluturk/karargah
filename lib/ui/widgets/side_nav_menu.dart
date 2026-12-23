@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 
 import '../../core/theme/app_theme.dart';
-import '../../providers/game_clock_notifier.dart';
-
 enum SideNavItem {
   karargah('Kararg�h', Icons.dashboard, 0),
   harita('D�nya Haritasi', Icons.map, 1),

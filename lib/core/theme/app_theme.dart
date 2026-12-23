@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const Color canvas = Color(0xFF0D131F);
-  static const Color card = Color(0xFF161F30);
-  static const Color cardInner = Color(0xFF111827);
-  static const Color border = Color(0xFF263248);
-  static const Color gold = Color(0xFFEAB308);
-  static const Color goldSoft = Color(0x1AEAB308);
-  static const Color positive = Color(0xFF22C55E);
-  static const Color danger = Color(0xFFEF4444);
-  static const Color ally = Color(0xFF3B82F6);
-  static const Color textTitle = Color(0xFFF8FAFC);
-  static const Color textSecondary = Color(0xFF94A3B8);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color canvas = Color(0xFF0B1018);
+  static const Color card = Color(0xFF111824);
+  static const Color cardInner = Color(0xFF0F1622);
+  static const Color border = Color(0xFF59606C);
+  static const Color borderSubtle = Color(0xFF2A313E);
+  static const Color gold = Color(0xFFD4AF37);
+  static const Color goldSoft = Color(0x1AD4AF37);
+  static const Color positive = Color(0xFF21C45D);
+  static const Color danger = Color(0xFFFF5451);
+  static const Color dangerContainer = Color(0xFF68000A);
+  static const Color info = Color(0xFF2DB7F2);
+  static const Color warning = Color(0xFFEE9800);
+  static const Color ally = Color(0xFF2DB7F2);
+  static const Color textTitle = Color(0xFFDEE2EE);
+  static const Color textSecondary = Color(0xFFA7ABB6);
+  static const Color textMuted = Color(0xFF59606C);
 
   static ThemeData get theme => ThemeData(
         useMaterial3: true,

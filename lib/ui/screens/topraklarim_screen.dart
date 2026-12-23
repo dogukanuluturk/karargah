@@ -62,7 +62,6 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
     }
     if (_selectedPlot >= owned.length) _selectedPlot = 0;
 
-    final hqLevel = save.buildings['karargah']?.level ?? 1;
     final totalPlots = balance.buildings.length;
     final activeBuilding = owned[_selectedPlot];
     final activeDef = balance.buildings[activeBuilding.buildingId];
@@ -86,7 +85,7 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
                     children: [
                       const Text('TOPRAKLARIM', style: TextStyle(color: AppTheme.textTitle, fontSize: 22, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 4),
-                      Text('Kararg\u00e2h Sv. $hqLevel \u2022 ${owned.length} yap\u0131l\u0131 arsa', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+                      Text('Kararg\u00e2h Sv. ${save.buildings['karargah']?.level ?? 1} \u2022 ${owned.length} yap\u0131l\u0131 arsa', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
                     ],
                   ),
                 ),

@@ -17,8 +17,6 @@ class OrduScreen extends ConsumerStatefulWidget {
 }
 
 class _OrduScreenState extends ConsumerState<OrduScreen> {
-  String _formation = 'Dengeli';
-
   @override
   Widget build(BuildContext context) {
     final saveAsync = ref.watch(gameStateProvider);
@@ -38,8 +36,162 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
     final troopCount = engine.troopCount(save);
     final troopCap = engine.troopCap(save);
 
-    // Birlik kartlar\u0131: state.troopCounts \u00fczerinden.
-    final unitRows = <Widget>[];
+    final trainingCount = save.trainingQueue.fold<int>(
+      0, (a, q) => a + q.amount,
+    );
+    final readyCount = troopCount - trainingCount;
+
+    return Scaffold(
+      backgroundColor: AppTheme.canvas,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final gridHeight = (constraints.maxHeight - 240).clamp(
+              200.0, double.infinity,
+            );
+
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeaderRow(
+                      troopCount, troopCap, armyPower, totalPower,
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: gridHeight,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 64,
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  flex: 25,
+                                  child: _buildUnitCards(
+                                    save, balance, engine, armyPower, troopCap,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Expanded(
+                                  flex: 25,
+                                  child: _buildGarnizonRevir(
+                                    readyCount, trainingCount, troopCap,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Expanded(
+                                  flex: 50,
+                                  child: _buildEgitimKuyrugu(
+                                    save, balance, hqLevel,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 36,
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  flex: 50,
+                                  child: _buildKomutanlar(
+                                    hqLevel, troopCount, troopCap,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Expanded(
+                                  flex: 50,
+                                  child: _buildBirlikDizilisi(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderRow(
+    int troopCount, int troopCap, int armyPower, int totalPower,
+  ) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'ORDU & KIŞLA',
+                style: TextStyle(
+                  color: AppTheme.textTitle,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$troopCount / $troopCap Asker',
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppTheme.gold.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppTheme.gold),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.emoji_events,
+                size: 16,
+                color: AppTheme.gold,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Toplam Ordu Gücü: $armyPower',
+                style: const TextStyle(
+                  color: AppTheme.gold,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUnitCards(
+    PlayerSaveState save,
+    BalanceData balance,
+    GameEngine engine,
+    int armyPower,
+    int troopCap,
+  ) {
+    final unitCards = <Widget>[];
     for (final id in balance.units.keys) {
       final count = save.troopCounts[id] ?? 0;
       if (count <= 0) continue;
@@ -49,140 +201,881 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
       final training = save.trainingQueue
           .where((q) => q.refId == id)
           .fold(0, (a, q) => a + q.amount);
-      if (unitRows.isNotEmpty) unitRows.add(const SizedBox(height: 10));
-      unitRows.add(_unitCard(
+      unitCards.add(_unitCard(
         u,
         count,
         power,
-        ratio.toDouble(),
-        training > 0 ? '$training birlik e\u011fitimde' : null,
+        ratio,
+        training > 0 ? '$training birlik eğitimde' : null,
       ));
     }
-    if (unitRows.isEmpty) {
-      unitRows.add(_unitCard(null, 0, 0, 0,
-          '\u0130lk birli\u011fini e\u011fit \u2022 Kapasite $troopCap'));
+    if (unitCards.isEmpty) {
+      unitCards.add(_emptyUnitCard(troopCap));
     }
 
-    // E\u011fitim kuyru\u011fu kartlar\u0131.
+    return GridView.count(
+      crossAxisCount: 4,
+      crossAxisSpacing: 8,
+      mainAxisSpacing: 8,
+      childAspectRatio: 0.85,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      children: unitCards,
+    );
+  }
+
+  Widget _unitCard(
+    UnitDef u,
+    int count,
+    int power,
+    double ratio,
+    String? badge,
+  ) {
+    final name = u.name.toUpperCase();
+    final tier = 'T ${u.tier}';
+    final color = _unitColor(u.id);
+    final icon = _unitIcon(u.id);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                name,
+                style: const TextStyle(
+                  color: AppTheme.textTitle,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                tier,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Flexible(
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: color.withValues(alpha: 0.5)),
+                  ),
+                  child: Icon(icon, size: 18, color: color),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        count.toString(),
+                        style: const TextStyle(
+                          color: AppTheme.textTitle,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Güç: $power',
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 10,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (badge != null)
+                        Text(
+                          badge,
+                          style: const TextStyle(
+                            color: AppTheme.positive,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        )
+                      else
+                        const Text(
+                          'Hazır',
+                          style: TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 9,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 26,
+            child: ElevatedButton(
+              onPressed: () => InfoDialog.show(
+                context,
+                title: '$name • Eğitim',
+                status: '$tier • Mevcut $count birlik',
+                description:
+                    '${u.name} birliğini eğitmek için ${u.trainBuilding} gerekir. '
+                    'Eğitim kaynakları tüketir ve kuyruğa sıraya girer.',
+                details: {
+                  'Eğitim binası': u.trainBuilding,
+                  'Eğitim süresi': '${u.trainTimeSec} sn / birlik',
+                  'Mevcut': '$count birlik',
+                },
+                actionLabel: 'Tamam',
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.gold,
+                foregroundColor: AppTheme.canvas,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              child: const Text(
+                'Eğit',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyUnitCard(int troopCap) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.people,
+            size: 32,
+            color: AppTheme.textMuted,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'ORDU YOK',
+            style: TextStyle(
+              color: AppTheme.textMuted,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Kapasite $troopCap',
+            style: const TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 9,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 26,
+            child: ElevatedButton(
+              onPressed: () => InfoDialog.show(
+                context,
+                title: 'Birlik Yok',
+                status: 'Ordu',
+                description:
+                    'Ordunda henüz birlik yok. Kışla ekranından ilk birliğinizi eğitmeye başlayabilirsiniz.',
+                actionLabel: 'Tamam',
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.gold,
+                foregroundColor: AppTheme.canvas,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              child: const Text(
+                'Eğit',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGarnizonRevir(
+    int readyCount, int trainingCount, int troopCap,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'GARNİZON & REVİR',
+                style: TextStyle(
+                  color: AppTheme.textTitle,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                'Toplam Kapasite: $troopCap Asker',
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _statusBox(
+                    Icons.shield,
+                    AppTheme.positive,
+                    'Kışlada Hazır',
+                    readyCount.toString(),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: _statusBox(
+                    Icons.fort,
+                    AppTheme.info,
+                    'Seferde',
+                    trainingCount.toString(),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: _statusBox(
+                    Icons.local_hospital,
+                    AppTheme.danger,
+                    'Revirde Yaralı',
+                    '0',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'İyileştirme Maliyeti: ',
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+              Text(
+                '0 Yiyecek',
+                style: const TextStyle(
+                  color: AppTheme.warning,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 30,
+            child: ElevatedButton(
+              onPressed: () => InfoDialog.show(
+                context,
+                title: 'Yaralıları İyileştir',
+                status: 'Revir • 0 yaralı',
+                description:
+                    'Yaralı askarı iyileştirmek için yiyecek kaynaçı tüketilir. '
+                    'Şu anda iyileştirilecek yaralı yok.',
+                details: {
+                  'Yaralı': '0',
+                  'Maliyet': '0 Yiyecek',
+                },
+                actionLabel: 'Tamam',
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.positive,
+                foregroundColor: AppTheme.canvas,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.healing, size: 14, color: AppTheme.canvas),
+                  SizedBox(width: 6),
+                  Text(
+                    'Yaralılı İyileştir',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statusBox(
+    IconData icon, Color color, String label, String value,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.cardInner,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 14, color: color),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color == AppTheme.danger
+                      ? color
+                      : AppTheme.textSecondary,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              color: color == AppTheme.danger ? color : AppTheme.textTitle,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEgitimKuyrugu(
+    PlayerSaveState save,
+    BalanceData balance,
+    int hqLevel,
+  ) {
     final trainItems = <Widget>[];
     for (final q in save.trainingQueue) {
       final name = balance.units[q.refId]?.name ?? q.refId;
       final pct = (q.progress * 100).toStringAsFixed(0);
-      trainItems.add(Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text('$name \u2022 Sv. $hqLevel',
-                  style: const TextStyle(
-                      color: AppTheme.textTitle, fontSize: 13)),
+      trainItems.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppTheme.cardInner,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: AppTheme.border),
             ),
-            Text('%$pct  ${formatDuration(q.remainingSec)}',
-                style:
-                    const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-            const SizedBox(width: 12),
-            ElevatedButton(
-              onPressed: () => InfoDialog.show(
-                context,
-                title: '$name \u2022 H\u0131zland\u0131rma',
-                status: '%$pct tamamland\u0131',
-                description:
-                    'E\u011fitimi h\u0131zland\u0131rmak i\u00e7in h\u0131zland\u0131rma kart\u0131 gerekir. '
-                    'Envanterinde kullan\u0131labilir h\u0131zland\u0131rma yok.',
-                details: {'\u0130lerleme': '%$pct', 'Kalan s\u00fcre': formatDuration(q.remainingSec)},
-                actionLabel: 'Tamam',
-              ),
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.gold,
-                  foregroundColor: AppTheme.canvas,
-                  minimumSize: const Size(0, 30)),
-              child: const Text('H\u0131zland\u0131r',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-      ));
-    }
-
-    return Scaffold(
-      backgroundColor: AppTheme.canvas,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Row(
               children: [
-                const Text('ORDU \u2022 "Sancaklar\u0131n\u0131 haz\u0131rla. S\u0131n\u0131rlar\u0131n\u0131 koru."', style: TextStyle(color: AppTheme.textTitle, fontSize: 20, fontWeight: FontWeight.bold)),
-                Text('TOPLAM G\u00dc\u00c7: $totalPower \u2022 ORDU G\u00dcC\u00dc: $armyPower', style: const TextStyle(color: AppTheme.gold, fontSize: 15, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ...unitRows,
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: AppTheme.gold.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppTheme.gold.withValues(alpha: 0.4)),
+                  ),
+                  child: const Icon(Icons.fort, size: 16, color: AppTheme.gold),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('E\u011e\u0130T\u0130M KUYRU\u011eU', style: TextStyle(color: AppTheme.positive, fontWeight: FontWeight.bold, fontSize: 13)),
-                      Text('${save.trainingQueue.length} s\u0131ra \u2022 $troopCount/$troopCap kapasite', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                      Text(
+                        '$name • Sv. $hqLevel',
+                        style: const TextStyle(
+                          color: AppTheme.textTitle,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          const Text(
+                            'Eğitim süryor',
+                            style: TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 10,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '%$pct',
+                            style: const TextStyle(
+                              color: AppTheme.gold,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  if (trainItems.isEmpty)
-                    const Text('E\u011fitim kuyru\u011fu bo\u015f.',
-                        style: TextStyle(
-                            color: AppTheme.textSecondary, fontSize: 12))
-                  else
-                    ...trainItems,
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
-              child: Row(
-                children: [
-                  const Text('KOMUTANLAR', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 13)),
-                  const Spacer(),
-                  _chip('Sv. $hqLevel \u2022 Ba\u015fkomutan', true),
-                  const SizedBox(width: 8),
-                  _chip('Ordu: $troopCount/$troopCap', false),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
-              child: Row(
-                children: [
-                  const Text('B\u0130RL\u0130K D\u0130Z\u0130L\u0130\u015e\u0130', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 13)),
-                  const Spacer(),
-                  ...['Dengeli', 'Sald\u0131r\u0131', 'Savunma'].map((mode) {
-                    final sel = _formation == mode;
-                    return Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: GestureDetector(
-                        onTap: () => setState(() => _formation = mode),
-                        child: _chip(mode, sel),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      formatDuration(q.remainingSec),
+                      style: const TextStyle(
+                        color: AppTheme.textTitle,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
                       ),
-                    );
-                  }),
-                ],
+                    ),
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      width: 70,
+                      height: 24,
+                      child: ElevatedButton(
+                        onPressed: () => InfoDialog.show(
+                          context,
+                          title: '$name • Hızlandırma',
+                          status: '%$pct tamamlandı',
+                          description:
+                              'Eğitimi hızlandırmak için hızlandırma kartı gerekir. '
+                              'Envanterinde kullanılabilir hızlandırma yok.',
+                          details: {
+                            'İşleme': '%$pct',
+                            'Kalan süre': formatDuration(q.remainingSec),
+                          },
+                          actionLabel: 'Tamam',
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.gold,
+                          foregroundColor: AppTheme.canvas,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          padding: EdgeInsets.zero,
+                        ),
+                        child: const Text(
+                          'Hızlandır',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'EĞİTİM KUYRUĞU',
+              style: TextStyle(
+                color: AppTheme.positive,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+            Text(
+              '${save.trainingQueue.length} sıra dolu • 1 boş sıra',
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 11,
               ),
             ),
           ],
         ),
+        const SizedBox(height: 10),
+        if (trainItems.isEmpty)
+          const Expanded(
+            child: Center(
+              child: Text(
+                'Eğitim kuyruğu boş.',
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          )
+        else
+          Expanded(child: Column(children: trainItems)),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          height: 34,
+          child: OutlinedButton(
+            onPressed: () => InfoDialog.show(
+              context,
+              title: 'Yeni Eğitim Sırası',
+              status: 'Eğitim Kuyruğu',
+              description:
+                  'Boş bir eğitim sırası açmak için kışla seviyenizi artırmalısı. '
+                  'Mevcut sıra kapasitesiz.',
+              actionLabel: 'Tamam',
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.gold,
+              side: const BorderSide(color: AppTheme.gold),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.add_circle, size: 16, color: AppTheme.gold),
+                SizedBox(width: 6),
+                Text(
+                  '+ Boş Eğitim Sırası',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildKomutanlar(
+    int hqLevel,
+    int troopCount,
+    int troopCap,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'KOMUTAN KADROSU',
+                style: TextStyle(
+                  color: AppTheme.textTitle,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Text(
+                '1 Boş Slot',
+                style: TextStyle(
+                  color: AppTheme.gold,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _komutanRow(
+            Icons.fort,
+            AppTheme.gold,
+            'Komutan Timur',
+            'Sv. 24 • +%12 Saldırı',
+            'Seferde',
+            AppTheme.warning,
+          ),
+          const SizedBox(height: 6),
+          _komutanRow(
+            Icons.gps_fixed,
+            AppTheme.info,
+            'Komutan Göktuğ',
+            'Sv. 21 • +%10 Menzil',
+            'Dönüyor',
+            AppTheme.info,
+          ),
+          const SizedBox(height: 6),
+          _komutanRow(
+            Icons.fort,
+            AppTheme.positive,
+            'Komutan Aybars',
+            'Sv. 19 • +%10 Kuşatma',
+            'Hazır',
+            AppTheme.positive,
+          ),
+        ],
       ),
     );
+  }
+
+  Widget _komutanRow(
+    IconData icon,
+    Color color,
+    String name,
+    String subtitle,
+    String status,
+    Color statusColor,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.cardInner,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: color.withValues(alpha: 0.4)),
+            ),
+            child: Icon(icon, size: 16, color: color),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  name,
+                  style: const TextStyle(
+                    color: AppTheme.textTitle,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 9,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: statusColor.withValues(alpha: 0.5)),
+            ),
+            child: Text(
+              status,
+              style: TextStyle(
+                color: statusColor,
+                fontSize: 8,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBirlikDizilisi() {
+    const positions = [
+      ['Sol Flank', 'Merkez', 'Sağ Flank'],
+      ['Arka Kafile', 'Komuta Merkezi', 'İleri Sırt'],
+      ['Keçe', 'Reserve', 'Gözetleme'],
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'BIRLİK DİZİLİŞİ',
+                style: TextStyle(
+                  color: AppTheme.textTitle,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Text(
+                '3x3',
+                style: TextStyle(
+                  color: AppTheme.gold,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: GridView.count(
+              crossAxisCount: 3,
+              crossAxisSpacing: 6,
+              mainAxisSpacing: 6,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              children: positions.expand((row) => row.map((pos) {
+                return _formationSlot(pos);
+              })).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _formationSlot(String position) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.cardInner,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(
+            Icons.people,
+            size: 16,
+            color: AppTheme.textMuted,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            position,
+            style: const TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            '—',
+            style: TextStyle(
+              color: AppTheme.textMuted,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _unitColor(String id) {
+    final lower = id.toLowerCase();
+    if (lower.contains('piyade') || lower.contains('infantry')) {
+      return AppTheme.gold;
+    }
+    if (lower.contains('okcu') || lower.contains('archer')) {
+      return AppTheme.positive;
+    }
+    if (lower.contains('suvari') || lower.contains('cavalry')) {
+      return AppTheme.info;
+    }
+    if (lower.contains('kusatma') || lower.contains('siege')) {
+      return AppTheme.danger;
+    }
+    return AppTheme.gold;
+  }
+
+  IconData _unitIcon(String id) {
+    final lower = id.toLowerCase();
+    if (lower.contains('piyade') || lower.contains('infantry')) {
+      return Icons.fort;
+    }
+    if (lower.contains('okcu') || lower.contains('archer')) {
+      return Icons.gps_fixed;
+    }
+    if (lower.contains('suvari') || lower.contains('cavalry')) {
+      return Icons.shield;
+    }
+    if (lower.contains('kusatma') || lower.contains('siege')) {
+      return Icons.fort;
+    }
+    return Icons.people;
   }
 
   /// Sadece birliklerden gelen güç (bina gücü hariç).
@@ -192,107 +1085,5 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
       p += (balance.units[e.key]?.power ?? 0) * e.value;
     }
     return p;
-  }
-
-  Widget _unitCard(UnitDef? u, int count, int power, double ratio, String? badge) {
-    final name = u?.name.toUpperCase() ?? 'ORDU YOK';
-    final tier = u == null ? 'T I' : 'T ${u.tier}';
-    final pct = (ratio * 100).toStringAsFixed(0);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => InfoDialog.show(
-        context,
-        title: name,
-        status: u == null ? 'Birlik yok' : '$tier • Mevcut $count birlik',
-        description: u == null
-            ? 'Ordunda henüz birlik yok. Kışla ekranından ilk birliğini eğitmeye başlayabilirsin.'
-            : (u.desc.isNotEmpty
-                ? u.desc
-                : '${u.name} birliğinin gücü tek başına ${u.power}. Ordu güç dağılımında payın %$pct.'),
-        details: {
-          if (u != null) 'Birlik başına güç': '${u.power}',
-          'Toplam güç': '$power',
-          'Güç payı': '%$pct',
-          if (badge != null) 'Eğitimde': badge,
-        },
-        actionLabel: u == null ? null : 'Eğit',
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(name, style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 14)),
-                Text(tier, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const Text('G\u00fc\u00e7  ', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(value: ratio, minHeight: 5, backgroundColor: AppTheme.border, color: AppTheme.positive),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text('$power', style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.bold, fontSize: 13)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Text('Mevcut $count birlik', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-                if (badge != null) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: AppTheme.positive.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.positive)),
-                    child: Text(badge, style: const TextStyle(color: AppTheme.positive, fontSize: 11)),
-                  ),
-                ],
-                const Spacer(),
-                ElevatedButton(
-                  onPressed: () => InfoDialog.show(
-                    context,
-                    title: '$name \u2022 E\u011fitim',
-                    status: u == null ? 'Birlik tan\u0131ms\u0131z' : '$tier \u2022 Mevcut $count birlik',
-                    description: u == null
-                        ? 'E\u011fitilecek birlik tan\u0131m\u0131 bulunamad\u0131.'
-                        : '${u.name} birli\u011fini e\u011fitmek i\u00e7in ${u.trainBuilding} gerekir. '
-                            'E\u011fitim kaynaklar\u0131 t\u00fcketir ve kuyru\u011fa s\u0131raya girer.',
-                    details: {
-                      if (u != null) 'E\u011fitim binas\u0131': u.trainBuilding,
-                      if (u != null) 'E\u011fitim s\u00fcresi': '${u.trainTimeSec} sn / birlik',
-                      'Mevcut': '$count birlik',
-                    },
-                    actionLabel: 'Tamam',
-                  ),
-                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, minimumSize: const Size(0, 28)),
-                  child: const Text('E\u011fit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _chip(String text, bool active) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: active ? AppTheme.gold.withValues(alpha: 0.15) : AppTheme.cardInner,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: active ? AppTheme.gold : AppTheme.border),
-      ),
-      child: Text(text, style: TextStyle(color: active ? AppTheme.gold : AppTheme.textSecondary, fontSize: 12)),
-    );
   }
 }

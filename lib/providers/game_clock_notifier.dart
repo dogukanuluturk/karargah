@@ -39,7 +39,7 @@ class GameClockNotifier extends Notifier<GameClockState> {
       _saveDebounce?.cancel();
     });
     return GameClockState.initial().copyWith(
-      day: save.elapsedGameSec ~/ 86400 + 1,
+      day: save.elapsedGameSec ~/ 60 + 1,
       clockLabel: clockLabel,
     );
   }
@@ -47,8 +47,8 @@ class GameClockNotifier extends Notifier<GameClockState> {
   String get clockLabel {
     final save = _save;
     if (save == null) return 'GÜN 1 • 00:00:00';
-    final d = save.elapsedGameSec ~/ 86400 + 1;
-    final rem = save.elapsedGameSec % 86400;
+    final d = save.elapsedGameSec ~/ 60 + 1;
+    final rem = save.elapsedGameSec % 60;
     final h = rem ~/ 3600;
     final m = (rem % 3600) ~/ 60;
     final s = rem % 60;
@@ -72,7 +72,7 @@ class GameClockNotifier extends Notifier<GameClockState> {
     _scheduleSave();
     state = state.copyWith(
       clockLabel: clockLabel,
-      day: save.elapsedGameSec ~/ 86400 + 1,
+      day: save.elapsedGameSec ~/ 60 + 1,
     );
   }
 
@@ -81,7 +81,7 @@ class GameClockNotifier extends Notifier<GameClockState> {
     final ai = _ai;
     if (save == null || ai == null) return;
 
-    final day = save.elapsedGameSec ~/ 86400;
+    final day = save.elapsedGameSec ~/ 60;
     if (day != _lastDay) {
       _lastDay = day;
       ai.advanceDay(save, day);
@@ -89,12 +89,12 @@ class GameClockNotifier extends Notifier<GameClockState> {
   }
 
   String _describe(dynamic r) => switch (r) {
-        _ when r.finishedBuilds > 0 => 'İnşaat tamamlandı!',
-        _ when r.finishedTrains > 0 => 'Eğitim tamamlandı!',
-        _ when r.finishedResearch > 0 => 'Araştırma tamamlandı!',
-        _ when r.finishedExpeditions > 0 => 'Sefer döndü!',
-        _ => '',
-      };
+    _ when r.finishedBuilds > 0 => 'İnşaat tamamlandı!',
+    _ when r.finishedTrains > 0 => 'Eğitim tamamlandı!',
+    _ when r.finishedResearch > 0 => 'Araştırma tamamlandı!',
+    _ when r.finishedExpeditions > 0 => 'Sefer döndü!',
+    _ => '',
+  };
 
   void _scheduleSave() {
     final save = _save;

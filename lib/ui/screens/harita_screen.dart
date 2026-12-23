@@ -11,14 +11,54 @@ class HaritaScreen extends ConsumerStatefulWidget {
 }
 
 class _HaritaScreenState extends ConsumerState<HaritaScreen> {
-  String _selectedFilter = 'T\u00fcm\u00fc';
+  String _selectedFilter = 'Tümü';
   int _selectedIdx = 0;
 
   static const _regions = [
-    {'name': 'KIZILH\u0130SAR', 'type': 'D\u00dc\u015eMAN TOPRA\u011eI \u2022 B\u00f6lge Sv. 18', 'owner': 'K\u0131z\u0131l Sancak Devleti', 'coord': 'X: 428  Y: 176', 'bonus': '+%15 Demir \u00dcretimi'},
-    {'name': 'KUZEY VAD\u0130S\u0130', 'type': 'KARARG\u00c2H EGEMENL\u0130\u011e\u0130 \u2022 B\u00f6lge Sv. 24', 'owner': 'Kararg\u00e2h (Sen)', 'coord': 'X: 312  Y: 204', 'bonus': '+%20 Tah\u0131l & Odun'},
-    {'name': 'AKKALE GE\u00c7\u0130D\u0130', 'type': 'M\u00dcTTEF\u0130K B\u00d6LGE \u2022 B\u00f6lge Sv. 21', 'owner': 'Kuzey Muhaf\u0131zlar\u0131', 'coord': 'X: 390  Y: 142', 'bonus': '+%10 Ticaret Yolu'},
-    {'name': 'DEM\u0130R BO\u011eAZI', 'type': 'KAYNAK B\u00d6LGES\u0130 \u2022 B\u00f6lge Sv. 15', 'owner': 'Tarafs\u0131z Garnizon', 'coord': 'X: 465  Y: 230', 'bonus': '+%25 Maden H\u0131z\u0131'},
+    {
+      'name': 'KIZILHİSAR',
+      'type': 'DÜŞMAN TOPRAĞI • Bölge Sv. 18',
+      'owner': 'Kızıl Sancak Devleti',
+      'coord': 'X: 428  Y: 176',
+      'bonus': '+%15 Demir Üretimi',
+      'power': '86.400',
+      'yield': '+640/sa Demir',
+      'distance': '18 km • 00:14:20',
+      'tier': '18',
+    },
+    {
+      'name': 'KUZEY VADİSİ',
+      'type': 'KARARGÂH EGEMENLİĞİ • Bölge Sv. 24',
+      'owner': 'Karargâh (Sen)',
+      'coord': 'X: 312  Y: 204',
+      'bonus': '+%20 Tahıl & Odun',
+      'power': '–',
+      'yield': 'Başlangıç yurdu',
+      'distance': '–',
+      'tier': '24',
+    },
+    {
+      'name': 'AKKALE GEÇİDİ',
+      'type': 'MÜTTEFİK BÖLGE • Bölge Sv. 21',
+      'owner': 'Kuzey Muhafızları',
+      'coord': 'X: 390  Y: 142',
+      'bonus': '+%10 Ticaret Yolu',
+      'power': '–',
+      'yield': '–',
+      'distance': '–',
+      'tier': '21',
+    },
+    {
+      'name': 'DEMİR BOĞAZI',
+      'type': 'KAYNAK BÖLGESİ • Bölge Sv. 15',
+      'owner': 'Tarafsız Garnizon',
+      'coord': 'X: 465  Y: 230',
+      'bonus': '+%25 Maden Hızı',
+      'power': '–',
+      'yield': '–',
+      'distance': '–',
+      'tier': '15',
+    },
   ];
 
   @override
@@ -26,139 +66,453 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
     final active = _regions[_selectedIdx];
     return Scaffold(
       backgroundColor: AppTheme.canvas,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('D\u00dcNYA HAR\u0130TASI', style: TextStyle(color: AppTheme.textTitle, fontSize: 22, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
-                      Text('Kuzey Diyar\u0131 \u2022 42 / 68 b\u00f6lge ke\u015ffedildi', style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppTheme.positive.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.positive),
-                  ),
-                  child: const Text('KE\u015e\u0130F ORANI: %62 \u2022 2 ordu hareket h\u00e2linde', style: TextStyle(color: AppTheme.positive, fontSize: 12, fontWeight: FontWeight.w600)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: ['T\u00fcm\u00fc', 'Kaynak B\u00f6lgeleri', 'D\u00fc\u015fmanlar', 'M\u00fcttefikler'].map((f) {
-                final sel = _selectedFilter == f;
-                return GestureDetector(
-                  onTap: () => setState(() => _selectedFilter = f),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: sel ? AppTheme.gold.withValues(alpha: 0.15) : AppTheme.card,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: sel ? AppTheme.gold : AppTheme.border),
-                    ),
-                    child: Text(f, style: TextStyle(color: sel ? AppTheme.gold : AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              height: 360,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: AppTheme.card,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.border),
-              ),
-              child: Stack(
-                children: [
-                  Positioned.fill(child: CustomPaint(painter: _WorldGridPainter())),
-                  _mapPin(0, 0.28, 0.32, 'K\u0131z\u0131lhisar', AppTheme.danger),
-                  _mapPin(1, 0.52, 0.48, 'Kuzey Vadisi (Ba\u015fkent)', AppTheme.gold),
-                  _mapPin(2, 0.72, 0.26, 'Akkale Ge\u00e7idi', AppTheme.ally),
-                  _mapPin(3, 0.66, 0.68, 'Demir Bo\u011faz\u0131', AppTheme.gold),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTheme.card,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.border),
-              ),
-              child: Row(
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('SE\u00c7\u0130L\u0130 B\u00d6LGE \u2022 ${active['coord']}', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 6),
-                        Text(active['name']!, style: const TextStyle(color: AppTheme.textTitle, fontSize: 18, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 4),
-                        Text('${active['type']} \u2022 H\u00e2kim: ${active['owner']} \u2022 ${active['bonus']}', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
-                      ],
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            flex: 8,
+                            child: _buildMapSection(),
+                          ),
+                          const SizedBox(width: 16),
+                          SizedBox(width: 300, child: _buildSidePanel(active)),
+                        ],
+                      ),
                     ),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => InfoDialog.show(
-                      context,
-                      title: '${active['name']} \u2022 Ke\u015fif',
-                      status: active['type']!,
-                      description:
-                          'Ke\u015fif birli\u011fi g\u00f6ndererek b\u00f6lgenin savunma g\u00fcc\u00fcn\u00fc ve '
-                          'kaynaklar\u0131n\u0131 \u00f6\u011frenirsin. Ke\u015fif, sefer d\u00fczenlemeden \u00f6nce '
-                          'istihbarat toplaman\u0131 sa\u011flar.',
-                      details: {
-                        'H\u00e2kim': active['owner']!,
-                        'Koordinat': active['coord']!,
-                        'B\u00f6lge bonusu': active['bonus']!,
-                      },
-                      actionLabel: 'Ke\u015fif G\u00f6nder',
-                    ),
-                    style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.gold), foregroundColor: AppTheme.gold),
-                    child: const Text('Ke\u015fif G\u00f6nder'),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton(
-                    onPressed: () => InfoDialog.show(
-                      context,
-                      title: '${active['name']} \u2022 Sefer',
-                      status: active['type']!,
-                      description:
-                          'Bu b\u00f6lgeye sefer d\u00fczenlemek i\u00e7in ordundan bir komutan ve '
-                          'yeterli birlik se\u00e7men gerekir. Sefer ba\u015flad\u0131ktan sonra '
-                          'ilerlemeyi Seferler ekran\u0131ndan izleyebilirsin.',
-                      details: {
-                        'H\u00e2kim': active['owner']!,
-                        'Koordinat': active['coord']!,
-                        'B\u00f6lge bonusu': active['bonus']!,
-                      },
-                      actionLabel: 'Sefer D\u00fczenle',
-                    ),
-                    style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas),
-                    child: const Text('Sefer D\u00fczenle', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // 1. SOL RAIL — 64px dikey ikon şeridi
+  Widget _buildMapSection() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.borderSubtle),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(child: CustomPaint(painter: _WorldGridPainter())),
+          ..._buildPins(),
+          Positioned(
+            top: 16,
+            left: 16,
+            right: 16,
+            child: Row(
+              children: [
+                Expanded(child: _buildFilterChips()),
+                const SizedBox(width: 12),
+                _buildMapTitle('Aster Kıtası'),
+              ],
+            ),
+          ),
+          Positioned(
+            bottom: 16,
+            left: 16,
+            right: 16,
+            child: Row(
+              children: [
+                Expanded(child: _buildLegend()),
+                const SizedBox(width: 12),
+                _buildMapControls(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildPins() {
+    return [
+      _mapPin(0, 0.28, 0.32, 'Kızılhisar', AppTheme.danger),
+      _mapPin(1, 0.52, 0.48, 'Kuzey Vadisi (Başkent)', AppTheme.gold),
+      _mapPin(2, 0.72, 0.26, 'Akkale Geçidi', AppTheme.ally),
+      _mapPin(3, 0.66, 0.68, 'Demir Boğazı', AppTheme.gold),
+    ];
+  }
+
+  Widget _buildFilterChips() {
+    return Wrap(
+      spacing: 8,
+      children: [
+        _filterChip('Tümü'),
+        _filterChip('Kaynaklar'),
+        _filterChip('Düşmanlar'),
+        _filterChip('Müttefikler'),
+      ],
+    );
+  }
+
+  Widget _filterChip(String label) {
+    final sel = _selectedFilter == label;
+    return GestureDetector(
+      onTap: () => setState(() => _selectedFilter = label),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: sel ? AppTheme.gold : AppTheme.card.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: sel ? AppTheme.gold : AppTheme.borderSubtle),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: sel ? AppTheme.canvas : AppTheme.textTitle,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMapTitle(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppTheme.card.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.borderSubtle),
+      ),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+          color: AppTheme.gold,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLegend() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.card.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.borderSubtle),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _legendItem(AppTheme.gold, 'Bizim'),
+          const SizedBox(width: 12),
+          _legendItem(AppTheme.ally, 'Müttefik'),
+          const SizedBox(width: 12),
+          _legendItem(AppTheme.danger, 'Düşman'),
+          const SizedBox(width: 12),
+          _legendItem(AppTheme.borderSubtle, 'Tarafsız'),
+          const SizedBox(width: 12),
+          _legendItem(AppTheme.canvas, 'Keşfedilmemiş', border: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _legendItem(Color color, String label, {bool border = false}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+            border: border ? Border.all(color: AppTheme.borderSubtle) : null,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(color: AppTheme.textTitle, fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMapControls() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.card.withValues(alpha: 0.95),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppTheme.borderSubtle),
+          ),
+          child: Row(
+            children: [
+              _zoomButton(Icons.add, 'Haritayı yakınlaştır', true),
+              _zoomButton(Icons.remove, 'Haritayı uzaklaştır', false),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.card.withValues(alpha: 0.95),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppTheme.gold),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () {},
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.my_location, color: AppTheme.gold, size: 16),
+                    const SizedBox(width: 6),
+                    const Text(
+                      'Başkente Odaklan',
+                      style: TextStyle(color: AppTheme.gold, fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _zoomButton(IconData icon, String tooltip, bool isFirst) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        border: isFirst ? null : Border(left: BorderSide(color: AppTheme.borderSubtle)),
+      ),
+      child: IconButton(
+        icon: Icon(icon, color: AppTheme.textTitle, size: 22),
+        onPressed: () {},
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(),
+      ),
+    );
+  }
+
+  // 4. SAľ PANEL — Seçili bölge detayı + eylem butonları
+  Widget _buildSidePanel(Map<String, String> active) {
+    final isEnemy = active['name'] == 'KIZILHİSAR';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Bölge başlığı
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isEnemy ? AppTheme.dangerContainer : AppTheme.gold.withValues(alpha: 0.15),
+                  border: Border.all(color: isEnemy ? AppTheme.danger : AppTheme.gold),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.military_tech, color: AppTheme.gold, size: 14),
+                    const SizedBox(width: 4),
+                    Text(
+                      isEnemy ? 'DÜŞMAN KALESİ' : 'BÖLGE',
+                      style: const TextStyle(
+                        color: AppTheme.textTitle,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              Text(
+                active['coord']!,
+                style: const TextStyle(
+                  color: AppTheme.textMuted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${active['name']} • Bölge Sv. ${active['tier']}',
+            style: const TextStyle(
+              color: AppTheme.textTitle,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+            ),
+          ),
+          const SizedBox(height: 16),
+          // İstatistikler
+          _statRow(Icons.flag, AppTheme.danger, 'Sahibi', active['owner']!),
+          const SizedBox(height: 10),
+          _statRow(Icons.shield, AppTheme.warning, 'Savunma Güçü', active['power']!),
+          const SizedBox(height: 10),
+          _statRow(Icons.hardware, AppTheme.info, 'Kaynak', active['yield']!),
+          const SizedBox(height: 10),
+          _statRow(Icons.directions_walk, AppTheme.gold, 'Mesafe & Yürüyõş', active['distance']!),
+          const SizedBox(height: 16),
+          // Taktik not
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.gold.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.borderSubtle),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info, color: AppTheme.gold, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Kültaç Kalesi üzerinden giden kesikli yürüyõü hattı açık. Kuşatma bölkeleri 14 dakika 20 saniyede surlara ulaşır.',
+                    style: const TextStyle(color: AppTheme.textMuted, fontSize: 12, height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Alt eylem butonları
+          Column(
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => InfoDialog.show(
+                    context,
+                    title: '${active['name']} • Sefer',
+                    status: active['type']!,
+                    description:
+                        'Bu bölgeye sefer düzenlemek için ordunuzdan bir komutan ve '
+                        'yeterli birlik seçmen gerekir. Sefer başladıktan sonra '
+                        'ilerlemeyi Seferler ekranından izleyebilirsin.',
+                    details: {
+                      'Hâkim': active['owner']!,
+                      'Koordinat': active['coord']!,
+                      'Bölge bonusu': active['bonus']!,
+                    },
+                    actionLabel: 'Sefer Düzenle',
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.gold,
+                    foregroundColor: AppTheme.canvas,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.military_tech, size: 20),
+                      SizedBox(width: 8),
+                      Text('Sefer Düzenle →', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => InfoDialog.show(
+                    context,
+                    title: '${active['name']} • Keşif',
+                    status: active['type']!,
+                    description:
+                        'Keşif birliği göndererek bölgenin savunma gücünü ve '
+                        'kaynaklarını öğrenirsin. Keşif, sefer düzenlemeden önce '
+                        'istihbarat toplamını sağlar.',
+                    details: {
+                      'Hâkim': active['owner']!,
+                      'Koordinat': active['coord']!,
+                      'Bölge bonusu': active['bonus']!,
+                    },
+                    actionLabel: 'Keşif Gönder',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppTheme.gold),
+                    foregroundColor: AppTheme.gold,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.visibility, size: 18),
+                      SizedBox(width: 8),
+                      Text('Keşif / Casus Gönder'),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statRow(IconData icon, Color color, String label, String value) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppTheme.cardInner,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: const TextStyle(color: AppTheme.textTitle, fontSize: 13, fontWeight: FontWeight.w600, fontFamily: 'monospace'),
+          ),
+        ],
       ),
     );
   }
@@ -174,7 +528,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
           context,
           title: r['name']!,
           status: r['type']!,
-          description: '${r['owner']} kontrolündeki bölge bonusu: ${r['bonus']}.',
+          description: '${r['owner']} kontrolünüdeki bölge bonusu: ${r['bonus']}.',
           details: {
             'Hâkim': r['owner']!,
             'Koordinat': r['coord']!,
@@ -184,7 +538,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: AppTheme.card,
+            color: AppTheme.card.withValues(alpha: 0.95),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: sel ? AppTheme.gold : color, width: sel ? 2 : 1.2),
           ),
@@ -193,7 +547,10 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
             children: [
               Icon(Icons.shield, color: color, size: 16),
               const SizedBox(width: 6),
-              Text(title, style: const TextStyle(color: AppTheme.textTitle, fontSize: 12, fontWeight: FontWeight.w600)),
+              Text(
+                title,
+                style: const TextStyle(color: AppTheme.textTitle, fontSize: 12, fontWeight: FontWeight.w600),
+              ),
             ],
           ),
         ),

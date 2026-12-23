@@ -46,7 +46,9 @@ class _MainShellState extends State<MainShell> {
             child: Row(
               children: [
                 _buildSidebar(),
-                Expanded(child: _screens[_selectedIndex]),
+                Expanded(
+                  child: ClipRect(child: _screens[_selectedIndex]),
+                ),
               ],
             ),
           ),
