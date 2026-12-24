@@ -21,7 +21,7 @@ class GameEngine {
 
     // Pasif saniyelik kaynak üretimi kapatıldı (Faz 1).
     _countdown(s.constructionQueue, () => finishedBuilds++);
-    _countdown(s.trainingQueue, () => finishedTrains++);
+    finishedTrains += _countdownTrains(s, s.trainingQueue);
     _countdown(s.researchQueue, () => finishedResearch++);
     _countdown(s.expeditionQueue, () => finishedExpeditions++);
 
@@ -101,6 +101,21 @@ class GameEngine {
         onDone();
       }
     }
+  }
+
+  /// Eğitim kuyruğunu ilerletir; tamamlanan birimleri state.troopCounts'a ekler.
+  int _countdownTrains(PlayerSaveState s, List<QueueItem> list) {
+    var done = 0;
+    for (var i = list.length - 1; i >= 0; i--) {
+      final item = list[i];
+      list[i] = item.copyWith(remainingSec: item.remainingSec - 1);
+      if (list[i].isDone) {
+        list.removeAt(i);
+        s.troopCounts[item.refId] = (s.troopCounts[item.refId] ?? 0) + item.amount;
+        done++;
+      }
+    }
+    return done;
   }
 
   /// Toplam saniye sayısı kadar toplu ilerleme (offline progress).

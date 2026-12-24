@@ -20,6 +20,8 @@ class KarargahScreen extends ConsumerWidget {
     final stateAsync = ref.watch(gameStateProvider);
     final state = stateAsync.value!;
     final day = ref.watch(gameClockProvider.select((c) => c.day));
+    // Rebuild every second
+    ref.watch(gameClockProvider);
     final balance = ref.watch(balanceProvider).value;
     final engine = balance == null ? null : GameEngine(balance);
 
@@ -246,13 +248,17 @@ class KarargahScreen extends ConsumerWidget {
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     const Text('GELİŞTİRMELER', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-                                    Text('${state.constructionQueue.length} sırada', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                                    Text('${state.constructionQueue.length + state.trainingQueue.length + state.researchQueue.length + state.expeditionQueue.length} sırada', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
                                   ],
                                 ),
                                 const SizedBox(height: 12),
                                 Expanded(
-                                  child: ListView(
-                                    children: _queueWidgets(context, state, balance),
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: _queueWidgets(context, state, balance),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 10),

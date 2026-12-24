@@ -7,6 +7,7 @@ import '../../models/player_save_state.dart';
 import '../../models/queue_item.dart';
 import '../../providers/game_providers.dart';
 import '../../providers/game_state_provider.dart';
+import '../../providers/game_clock_notifier.dart';
 import '../widgets/info_dialog.dart';
 import '../widgets/egitim_dialog.dart';
 import '../widgets/komutan_dialog.dart';
@@ -22,6 +23,8 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
   @override
   Widget build(BuildContext context) {
     final saveAsync = ref.watch(gameStateProvider);
+    // Rebuild every second
+    ref.watch(gameClockProvider);
     final balance = ref.watch(balanceProvider).value;
     final save = saveAsync.value;
     if (save == null || balance == null) {
@@ -37,11 +40,13 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
     final totalPower = engine.totalPower(save);
     final troopCount = engine.troopCount(save);
     final troopCap = engine.troopCap(save);
+    final expeditionCount = save.expeditionQueue.fold<int>(0, (a, q) => a + q.amount);
+    final woundedCount = 0; // İleride revir mantığıyla güncellenecek
+    final readyCount = (troopCount - expeditionCount - woundedCount).clamp(0, troopCap);
 
     final trainingCount = save.trainingQueue.fold<int>(
       0, (a, q) => a + q.amount,
     );
-    final readyCount = troopCount - trainingCount;
 
     return Scaffold(
       backgroundColor: AppTheme.canvas,
@@ -82,6 +87,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
                                   flex: 25,
                                   child: _buildGarnizonRevir(
                                     readyCount, trainingCount, troopCap,
+                                    expeditionCount,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -421,7 +427,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
   }
 
   Widget _buildGarnizonRevir(
-    int readyCount, int trainingCount, int troopCap,
+    int readyCount, int trainingCount, int troopCap, int expeditionCount,
   ) {
     return Container(
       decoration: BoxDecoration(
@@ -470,7 +476,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
                     Icons.fort,
                     AppTheme.info,
                     'Seferde',
-                    trainingCount.toString(),
+                    expeditionCount.toString(),
                   ),
                 ),
                 const SizedBox(width: 6),
