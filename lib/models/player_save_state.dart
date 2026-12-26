@@ -106,6 +106,9 @@ class PlayerSaveState {
   /// Bildirim rozetleri (tamamlanan iş sayısı vb.).
   int notificationBadge;
 
+  /// Gerçek bildirim metinleri listesi (tamamlanan işler).
+  final List<String> notifications;
+
   /// Oyun içi saat: 0 = GÜN 1 00:00:00.
   int elapsedGameSec;
 
@@ -145,6 +148,7 @@ class PlayerSaveState {
     required this.regions,
     required this.allianceChat,
     required this.notificationBadge,
+    this.notifications = const [],
     required this.elapsedGameSec,
     required this.lastSavedAtMs,
     required this.stateName,
@@ -186,6 +190,7 @@ class PlayerSaveState {
       regions: [],
       allianceChat: [],
       notificationBadge: 0,
+      notifications: [],
       elapsedGameSec: 0,
       lastSavedAtMs: nowMs,
       stateName: (stateName ?? 'Kültâc Devleti').trim().isEmpty ? 'Kültâc Devleti' : stateName!,
@@ -223,6 +228,7 @@ class PlayerSaveState {
         'regions': regions.map((e) => e.toJson()).toList(),
         'allianceChat': allianceChat.map((e) => e.toJson()).toList(),
         'notificationBadge': notificationBadge,
+        'notifications': notifications,
         'elapsedGameSec': elapsedGameSec,
         'lastSavedAtMs': lastSavedAtMs,
         'stateName': stateName,
@@ -253,6 +259,7 @@ class PlayerSaveState {
             .map((e) => ChatMessage.fromJson((e as Map).cast<String, dynamic>()))
             .toList(),
         notificationBadge: (j['notificationBadge'] as num?)?.toInt() ?? 0,
+        notifications: ((j['notifications'] as List?) ?? []).cast<String>().toList(),
         elapsedGameSec: (j['elapsedGameSec'] as num?)?.toInt() ?? 0,
         lastSavedAtMs: (j['lastSavedAtMs'] as num?)?.toInt() ?? 0,
         stateName: j['stateName'] != null && (j['stateName'] as String).isNotEmpty

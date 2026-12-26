@@ -29,7 +29,8 @@ class _EgitimDialogState extends ConsumerState<EgitimDialog> {
     final troopCount = engine.troopCount(state);
     final troopCap = engine.troopCap(state);
     final trainingCount = state.trainingQueue.fold<int>(0, (a, q) => a + q.amount);
-    final busy = troopCount + trainingCount;
+    final expeditionCount = state.expeditionQueue.fold<int>(0, (a, q) => a + q.amount);
+    final busy = troopCount + trainingCount + expeditionCount;
     final free = (troopCap - busy).clamp(0, troopCap);
     final maxAmount = free == 0 ? 1 : free;
     if (amount > maxAmount) amount = maxAmount.toDouble();

@@ -12,6 +12,9 @@ import '../../models/resource_type.dart';
 import '../widgets/info_dialog.dart';
 import '../widgets/cephanelik_dialog.dart';
 
+/// Sefer amacı: gıda toplama (yiyecek) ya da bölge savaşı.
+enum _ExpeditionGoal { raid, war }
+
 class KarargahScreen extends ConsumerWidget {
   const KarargahScreen({super.key});
 
@@ -218,19 +221,7 @@ class KarargahScreen extends ConsumerWidget {
                           width: double.infinity,
                           height: 48,
                           child: ElevatedButton.icon(
-                            onPressed: () => InfoDialog.show(
-                              context,
-                              title: 'Sefer Başlatma',
-                              status: '${state.expeditionQueue.length} aktif sefer',
-                              description:
-                                  'Yeni sefer için önce orduya bir komutan ve hedef bölge seçmen gerekiyor. '
-                                  'Dünya Haritası ekranından hedef bölgeyi işaretleyip sefer düzenleyebilirsin.',
-                              details: {
-                                'Ordudaki birlik': '$army / $armyCap',
-                                'Fethedilen bölge': '$ownedRegions',
-                              },
-                              actionLabel: 'Tamam',
-                            ),
+                            onPressed: () => _showExpeditionDialog(context, ref),
                             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                             icon: const Icon(Icons.arrow_forward),
                             label: const Text('Seferi Başlat', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
@@ -317,8 +308,8 @@ class KarargahScreen extends ConsumerWidget {
         final def = selected == null ? null : balance.buildings[selected!];
         final owned = state.buildings[selected!];
         final level = owned?.level ?? 0;
-        final cost = def == null ? null : def.costForLevel(level + 1);
-        final time = def == null ? null : def.buildTimeSecForLevel(level + 1);
+        final cost = def?.costForLevel(level + 1);
+        final time = def?.buildTimeSecForLevel(level + 1);
         return AlertDialog(
           backgroundColor: AppTheme.card,
           title: const Text('Yeni İnşaat', style: TextStyle(color: AppTheme.gold)),
@@ -360,6 +351,166 @@ class KarargahScreen extends ConsumerWidget {
                 Navigator.pop(ctx);
               },
               child: const Text('Kuyruğa Ekle'),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  static String _goalLabel(_ExpeditionGoal g) => switch (g) {
+        _ExpeditionGoal.raid => 'Yiyecek',
+        _ExpeditionGoal.war => 'Savaş',
+      };
+
+  /// Gerçek AlertDialog: amaç + asker türü + sayı (Slider) seçilir.
+  /// Onayda expeditionQueue'ya QueueItem ekler ve repository'ye kaydeder.
+  static void _showExpeditionDialog(BuildContext context, WidgetRef ref) {
+    final state = ref.read(gameStateProvider).value!;
+    final balance = ref.read(balanceProvider).value!;
+
+    var goal = _ExpeditionGoal.raid;
+    String? unitId = state.troopCounts.keys.isEmpty
+        ? null
+        : state.troopCounts.keys.first;
+    var amount = 1;
+
+    final availableUnits = state.troopCounts.keys.toList();
+    int unitCount(String id) => state.troopCounts[id] ?? 0;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setState) {
+        // Mevcut birim listesini tazele (dialog açıkken ordu değişebilir).
+        final unitIds = availableUnits.isEmpty
+            ? state.troopCounts.keys.toList()
+            : availableUnits;
+        if (unitId == null || !unitIds.contains(unitId)) {
+          unitId = unitIds.isEmpty ? null : unitIds.first;
+        }
+        final maxCount = unitId == null ? 0 : unitCount(unitId!);
+        if (amount > maxCount) amount = maxCount;
+        if (amount < 1) amount = 1;
+        final goalLabel = _goalLabel(goal);
+
+        return AlertDialog(
+          backgroundColor: AppTheme.card,
+          title: const Text('Seferi Başlat', style: TextStyle(color: AppTheme.gold)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Amaç seçimi
+              Row(
+                children: [
+                  for (final g in _ExpeditionGoal.values) ...[
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => goal = g),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: goal == g ? AppTheme.gold.withValues(alpha: 0.18) : AppTheme.cardInner,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: goal == g ? AppTheme.gold : AppTheme.border),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                g == _ExpeditionGoal.raid ? Icons.agriculture : Icons.local_fire_department,
+                                color: goal == g ? AppTheme.gold : AppTheme.textSecondary,
+                                size: 22,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _goalLabel(g),
+                                style: TextStyle(
+                                  color: goal == g ? AppTheme.gold : AppTheme.textTitle,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (g != _ExpeditionGoal.values.last) const SizedBox(width: 10),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 16),
+              // Asker türü
+              DropdownButton<String>(
+                value: unitId ?? (unitIds.isEmpty ? null : unitIds.first),
+                isExpanded: true,
+                items: unitIds.map((id) => DropdownMenuItem(value: id, child: Text(balance.units[id]?.name ?? id))).toList(),
+                onChanged: (v) => setState(() {
+                  unitId = v;
+                  amount = 1;
+                }),
+              ),
+              const SizedBox(height: 12),
+              // Asker sayısı
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Asker sayısı', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                  Text(
+                    maxCount == 0 ? '0 hazır' : '$amount / $maxCount',
+                    style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                ],
+              ),
+              Slider(
+                value: maxCount == 0 ? 0.0 : amount.toDouble().clamp(1.0, maxCount.toDouble()),
+                min: 0,
+                max: maxCount == 0 ? 1 : maxCount.toDouble(),
+                divisions: maxCount == 0 ? null : maxCount,
+                activeColor: AppTheme.gold,
+                inactiveColor: AppTheme.border,
+                onChanged: maxCount == 0
+                    ? null
+                    : (v) => setState(() => amount = v.round().clamp(1, maxCount)),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                goal == _ExpeditionGoal.raid
+                    ? '$goalLabel seferi: gıda getirisi için bölgeye baskın. Mevcut orduyla $amount birlik gönderilir.'
+                    : '$goalLabel seferi: bölgeyi fethetmek için savaş. Mevcut orduyla $amount birlik gönderilir.',
+                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
+            ElevatedButton(
+              onPressed: maxCount == 0
+                  ? null
+                  : () {
+                      final finalUnitId = unitId;
+                      if (finalUnitId == null || amount < 1) return;
+                      // Ordudan birlikleri düş.
+                      state.troopCounts[finalUnitId] = unitCount(finalUnitId) - amount;
+                      if (state.troopCounts[finalUnitId]! <= 0) {
+                        state.troopCounts.remove(finalUnitId);
+                      }
+                      // Hedef yoksa kısa bir sefer süresi (ör. gıda baskını için).
+                      final durationSec = goal == _ExpeditionGoal.raid ? 90 : 180;
+                      final qi = QueueItem(
+                        id: DateTime.now().millisecondsSinceEpoch.toString(),
+                        kind: QueueKind.expedition,
+                        refId: finalUnitId,
+                        amount: amount,
+                        remainingSec: durationSec,
+                        totalSec: durationSec,
+                        phase: goal == _ExpeditionGoal.raid ? 'raid' : 'attack',
+                      );
+                      state.expeditionQueue.add(qi);
+                      ref.read(gameRepositoryProvider).saveSave(state);
+                      Navigator.pop(ctx);
+                    },
+              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas),
+              child: const Text('Seferi Başlat', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         );

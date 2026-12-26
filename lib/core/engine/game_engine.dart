@@ -20,10 +20,13 @@ class GameEngine {
     var finishedExpeditions = 0;
 
     // Pasif saniyelik kaynak üretimi kapatıldı (Faz 1).
-    _countdown(s.constructionQueue, () => finishedBuilds++);
+    _countdown(s.constructionQueue, () {
+      finishedBuilds++;
+      s.notifications.add('İnşaat tamamlandı.');
+    });
     finishedTrains += _countdownTrains(s, s.trainingQueue);
     _countdown(s.researchQueue, () => finishedResearch++);
-    _countdown(s.expeditionQueue, () => finishedExpeditions++);
+    finishedExpeditions += _countdownExpeditions(s, s.expeditionQueue);
 
     s.elapsedGameSec++;
     final total =
@@ -112,6 +115,40 @@ class GameEngine {
       if (list[i].isDone) {
         list.removeAt(i);
         s.troopCounts[item.refId] = (s.troopCounts[item.refId] ?? 0) + item.amount;
+        final unitName = balance.units[item.refId]?.name ?? item.refId;
+        s.notifications.add('Eğitim tamamlandı: ${item.amount} $unitName.');
+        done++;
+      }
+    }
+    return done;
+  }
+
+  /// Sefer kuyruğunu ilerletir; tamamlanan seferlerde askerleri geri döndürür,
+  /// yağma (raid) için yiyecek ödülü verir ve bildirim rozetini artırır.
+  int _countdownExpeditions(PlayerSaveState s, List<QueueItem> list) {
+    var done = 0;
+    for (var i = list.length - 1; i >= 0; i--) {
+      final item = list[i];
+      list[i] = item.copyWith(remainingSec: item.remainingSec - 1);
+      if (list[i].isDone) {
+        list.removeAt(i);
+        // Askerleri geri döndür.
+        s.troopCounts[item.refId] =
+            (s.troopCounts[item.refId] ?? 0) + item.amount;
+        // Yağma seferinde yiyecek ödülü.
+        if (item.phase == 'raid') {
+          final reward = item.amount * 50.0;
+          s.stocks[ResourceType.food] =
+              (s.stocks[ResourceType.food] ?? 0) + reward;
+          final cap = s.baseCaps[ResourceType.food] ?? 0;
+          if (cap > 0 && s.stocks[ResourceType.food]! > cap) {
+            s.stocks[ResourceType.food] = cap.toDouble();
+          }
+          s.notifications.add(
+              'Sefer tamamlandı: $reward yiyecek kazanıldı, ${item.amount} asker döndü.');
+        } else {
+          s.notifications.add('Sefer tamamlandı: ${item.amount} asker döndü.');
+        }
         done++;
       }
     }

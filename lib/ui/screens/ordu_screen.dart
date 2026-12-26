@@ -42,7 +42,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
     final troopCap = engine.troopCap(save);
     final expeditionCount = save.expeditionQueue.fold<int>(0, (a, q) => a + q.amount);
     final woundedCount = 0; // İleride revir mantığıyla güncellenecek
-    final readyCount = (troopCount - expeditionCount - woundedCount).clamp(0, troopCap);
+    final readyCount = (troopCount - woundedCount).clamp(0, troopCap);
 
     final trainingCount = save.trainingQueue.fold<int>(
       0, (a, q) => a + q.amount,
@@ -399,14 +399,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
             width: double.infinity,
             height: 26,
             child: ElevatedButton(
-              onPressed: () => InfoDialog.show(
-                context,
-                title: 'Birlik Yok',
-                status: 'Ordu',
-                description:
-                    'Ordunda henüz birlik yok. Kışla ekranından ilk birliğinizi eğitmeye başlayabilirsiniz.',
-                actionLabel: 'Tamam',
-              ),
+              onPressed: () => showDialog(context: context, builder: (_) => const EgitimDialog()),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.gold,
                 foregroundColor: AppTheme.canvas,
@@ -772,15 +765,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
           width: double.infinity,
           height: 34,
           child: OutlinedButton(
-            onPressed: () => InfoDialog.show(
-              context,
-              title: 'Yeni Eğitim Sırası',
-              status: 'Eğitim Kuyruğu',
-              description:
-                  'Boş bir eğitim sırası açmak için kışla seviyenizi artırmalısı. '
-                  'Mevcut sıra kapasitesiz.',
-              actionLabel: 'Tamam',
-            ),
+            onPressed: () => showDialog(context: context, builder: (_) => const EgitimDialog()),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.gold,
               side: const BorderSide(color: AppTheme.gold),

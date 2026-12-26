@@ -304,16 +304,61 @@ class _PowerBadge extends StatelessWidget {
       v >= 1_000_000 ? '${(v / 1_000_000).toStringAsFixed(1)}M' : v.toString();
 }
 
-class _NotificationBell extends StatelessWidget {
+class _NotificationBell extends ConsumerWidget {
   final int badge;
   const _NotificationBell({required this.badge});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Stack(
       children: [
         InkWell(
-          onTap: () {},
+          onTap: () {
+            final saveAsync = ref.read(gameStateProvider);
+            final save = saveAsync.value;
+            final items = save?.notifications.reversed.take(20).toList() ?? [];
+            showDialog(
+              context: context,
+              builder: (_) => AlertDialog(
+                title: const Text('Bildirimler'),
+                content: SizedBox(
+                  width: 320,
+                  child: items.isEmpty
+                      ? const Text('Henüz bildirim yok.')
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: items.length,
+                          itemBuilder: (_, i) => Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0B1018),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: const Color(0xFFD4AF37), width: 1),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.notifications, size: 16, color: Color(0xFFD4AF37)),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text(items[i], style: const TextStyle(color: Color(0xFFD4AF37)))),
+                              ],
+                            ),
+                          ),
+                        ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Tamam'),
+                  ),
+                ],
+              ),
+            );
+            if (save != null) {
+              save.notificationBadge = 0;
+              ref.read(gameRepositoryProvider).saveSave(save);
+            }
+          },
           borderRadius: BorderRadius.circular(8),
           child: Container(
             width: 40,
