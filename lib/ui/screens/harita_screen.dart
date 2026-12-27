@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/player_save_state.dart';
+import '../../providers/game_providers.dart';
+import '../../providers/game_state_provider.dart';
 import '../widgets/info_dialog.dart';
 
 class HaritaScreen extends ConsumerStatefulWidget {
@@ -16,6 +19,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
 
   static const _regions = [
     {
+      'id': 'kizil_cep',
       'name': 'KIZILHİSAR',
       'type': 'DÜŞMAN TOPRAĞI • Bölge Sv. 18',
       'owner': 'Kızıl Sancak Devleti',
@@ -27,17 +31,19 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
       'tier': '18',
     },
     {
-      'name': 'KUZEY VADİSİ',
-      'type': 'KARARGÂH EGEMENLİĞİ • Bölge Sv. 24',
-      'owner': 'Karargâh (Sen)',
-      'coord': 'X: 312  Y: 204',
-      'bonus': '+%20 Tahıl & Odun',
-      'power': '–',
-      'yield': 'Başlangıç yurdu',
-      'distance': '–',
-      'tier': '24',
+      'id': 'kuzey_diyari',
+      'name': 'KUZEY DİYARI',
+      'type': 'KİLİTLİ BÖLGE • Bölge Sv. 10',
+      'owner': 'Kilitli',
+      'coord': 'X: 100  Y: 100',
+      'bonus': '+%50 Nadir Kaynak',
+      'power': '20.000',
+      'yield': 'Fetih gerek',
+      'distance': '33 km • 00:33:20',
+      'tier': '10',
     },
     {
+      'id': 'akkale',
       'name': 'AKKALE GEÇİDİ',
       'type': 'MÜTTEFİK BÖLGE • Bölge Sv. 21',
       'owner': 'Kuzey Muhafızları',
@@ -49,6 +55,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
       'tier': '21',
     },
     {
+      'id': 'demir_gecidi',
       'name': 'DEMİR BOĞAZI',
       'type': 'KAYNAK BÖLGESİ • Bölge Sv. 15',
       'owner': 'Tarafsız Garnizon',
@@ -63,7 +70,22 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final active = _regions[_selectedIdx];
+    final save = ref.watch(gameStateProvider).value;
+    final savedOwner = save == null
+        ? null
+        : _ownerOf(save, _regions[_selectedIdx]['id']!);
+    final active = savedOwner == null
+        ? _regions[_selectedIdx]
+        : {
+            ..._regions[_selectedIdx],
+            'owner': _ownerLabel(savedOwner),
+            if (savedOwner == 'player') ...{
+              'type': _regions[_selectedIdx]['type']!.replaceFirst('KİLİTLİ BÖLGE • ', 'BÖLGE • '),
+              'yield': _regions[_selectedIdx]['yield'] == 'Fetih gerek'
+                  ? 'Aktif üretim'
+                  : _regions[_selectedIdx]['yield']!,
+            },
+          };
     return Scaffold(
       backgroundColor: AppTheme.canvas,
       body: SafeArea(
@@ -85,7 +107,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
                             child: _buildMapSection(),
                           ),
                           const SizedBox(width: 16),
-                          SizedBox(width: 300, child: _buildSidePanel(active)),
+                          SizedBox(width: 300, child: _buildSidePanel(active, savedOwner)),
                         ],
                       ),
                     ),
@@ -320,8 +342,8 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
   }
 
   // 4. SAľ PANEL — Seçili bölge detayı + eylem butonları
-  Widget _buildSidePanel(Map<String, String> active) {
-    final isEnemy = active['name'] == 'KIZILHİSAR';
+  Widget _buildSidePanel(Map<String, String> active, String? savedOwner) {
+    final isEnemy = savedOwner == 'kizil_sancak';
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -415,79 +437,220 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
           ),
           const SizedBox(height: 16),
           // Alt eylem butonları
-          Column(
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => InfoDialog.show(
-                    context,
-                    title: '${active['name']} • Sefer',
-                    status: active['type']!,
-                    description:
-                        'Bu bölgeye sefer düzenlemek için ordunuzdan bir komutan ve '
-                        'yeterli birlik seçmen gerekir. Sefer başladıktan sonra '
-                        'ilerlemeyi Seferler ekranından izleyebilirsin.',
-                    details: {
-                      'Hâkim': active['owner']!,
-                      'Koordinat': active['coord']!,
-                      'Bölge bonusu': active['bonus']!,
-                    },
-                    actionLabel: 'Sefer Düzenle',
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.gold,
-                    foregroundColor: AppTheme.canvas,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.military_tech, size: 20),
-                      SizedBox(width: 8),
-                      Text('Sefer Düzenle →', style: TextStyle(fontWeight: FontWeight.bold)),
-                    ],
+          if (savedOwner != null && savedOwner != 'player')
+            Column(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => _startCapture(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.gold,
+                      foregroundColor: AppTheme.canvas,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.flag, size: 20),
+                        SizedBox(width: 8),
+                        Text('Fetih Seferi Başlat', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => InfoDialog.show(
-                    context,
-                    title: '${active['name']} • Keşif',
-                    status: active['type']!,
-                    description:
-                        'Keşif birliği göndererek bölgenin savunma gücünü ve '
-                        'kaynaklarını öğrenirsin. Keşif, sefer düzenlemeden önce '
-                        'istihbarat toplamını sağlar.',
-                    details: {
-                      'Hâkim': active['owner']!,
-                      'Koordinat': active['coord']!,
-                      'Bölge bonusu': active['bonus']!,
-                    },
-                    actionLabel: 'Keşif Gönder',
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppTheme.gold),
-                    foregroundColor: AppTheme.gold,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.visibility, size: 18),
-                      SizedBox(width: 8),
-                      Text('Keşif / Casus Gönder'),
-                    ],
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => InfoDialog.show(
+                      context,
+                      title: '${active['name']} • Keşif',
+                      status: active['type']!,
+                      description:
+                          'Keşif birliği göndererek bölgenin savunma gücünü ve '
+                          'kaynaklarını öğrenirsin. Keşif, sefer düzenlemeden önce '
+                          'istihbarat toplamını sağlar.',
+                      details: {
+                        'Hâkim': active['owner']!,
+                        'Koordinat': active['coord']!,
+                        'Bölge bonusu': active['bonus']!,
+                      },
+                      actionLabel: 'Keşif Gönder',
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppTheme.gold),
+                      foregroundColor: AppTheme.gold,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.visibility, size: 18),
+                        SizedBox(width: 8),
+                        Text('Keşif / Casus Gönder'),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            )
+          else
+            Column(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => InfoDialog.show(
+                      context,
+                      title: '${active['name']} • Sefer',
+                      status: active['type']!,
+                      description:
+                          'Bu bölgeye sefer düzenlemek için ordunuzdan bir komutan ve '
+                          'yeterli birlik seçmen gerekir. Sefer başladıktan sonra '
+                          'ilerlemeyi Seferler ekranından izleyebilirsin.',
+                      details: {
+                        'Hâkim': active['owner']!,
+                        'Koordinat': active['coord']!,
+                        'Bölge bonusu': active['bonus']!,
+                      },
+                      actionLabel: 'Sefer Düzenle',
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.gold,
+                      foregroundColor: AppTheme.canvas,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.military_tech, size: 20),
+                        SizedBox(width: 8),
+                        Text('Sefer Düzenle →', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => InfoDialog.show(
+                      context,
+                      title: '${active['name']} • Keşif',
+                      status: active['type']!,
+                      description:
+                          'Keşif birliği göndererek bölgenin savunma gücünü ve '
+                          'kaynaklarını öğrenirsin. Keşif, sefer düzenlemeden önce '
+                          'istihbarat toplamını sağlar.',
+                      details: {
+                        'Hâkim': active['owner']!,
+                        'Koordinat': active['coord']!,
+                        'Bölge bonusu': active['bonus']!,
+                      },
+                      actionLabel: 'Keşif Gönder',
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppTheme.gold),
+                      foregroundColor: AppTheme.gold,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.visibility, size: 18),
+                        SizedBox(width: 8),
+                        Text('Keşif / Casus Gönder'),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
+    );
+  }
+
+  String? _ownerOf(PlayerSaveState save, String regionId) {
+    for (final r in save.regions) {
+      if (r.regionId == regionId) return r.owner;
+    }
+    return null;
+  }
+
+  String _ownerLabel(String owner) => switch (owner) {
+        'player' => 'Bizim',
+        'locked' => 'Kilitli',
+        'neutral' => 'Tarafsız',
+        'kizil_sancak' => 'Kızıl Sancak Devleti',
+        _ => owner,
+      };
+
+  Future<void> _startCapture(BuildContext context) async {
+    final save = ref.read(gameStateProvider).value;
+    final balance = ref.read(balanceProvider).value;
+    if (save == null || balance == null) return;
+    final sel = _regions[_selectedIdx];
+    final region = balance.regions[sel['id']];
+    if (region == null) return;
+    // Hazır birliği olan ilk birim türünü seç.
+    final ready = save.troopCounts.entries.where((e) => e.value > 0);
+    if (ready.isEmpty) {
+      InfoDialog.show(
+        context,
+        title: 'Ordun boş',
+        status: 'FETİH YETERSİZ',
+        description: 'Önce karargâhta birim eğitip orduna birlik ekle, sonra fetih seferini düzenleyebilirsin.',
+        actionLabel: 'Tamam',
+      );
+      return;
+    }
+    final unitId = ready.first.key;
+    final amount = save.troopCounts[unitId] ?? 0;
+    if (amount <= 0) {
+      InfoDialog.show(
+        context,
+        title: 'Ordun boş',
+        status: 'FETİH YETERSİZ',
+        description: 'Bu bölgeyi fethetmek için en az 1 birlik gerekir.',
+        actionLabel: 'Tamam',
+      );
+      return;
+    }
+    InfoDialog.show(
+      context,
+      title: 'Fetih Seferi • ${sel['name']}',
+      status: sel['type']!,
+      description:
+          '${sel['name']} ${sel['bonus']}. ${balance.units[unitId]?.name ?? unitId} '
+          '$amount birliği hedefe gönder. Sefer bittiğinde bölge oyuncuya geçer.',
+      details: {
+        'Hâkim': sel['owner']!,
+        'Koordinat': sel['coord']!,
+        'Bölge bonusu': sel['bonus']!,
+        'Asker': '$amount $unitId',
+      },
+      actionLabel: 'Seferi Başlat',
+      onAction: () => _queueCapture(region.id, unitId, amount, context),
+    );
+  }
+
+  Future<void> _queueCapture(String regionId, String unitId, int amount, BuildContext context) async {
+    final (ok, error) = await ref.read(gameStateProvider.notifier).queueRegionCapture(
+          regionId: regionId,
+          unitId: unitId,
+          amount: amount,
+        );
+    if (!context.mounted) return;
+    InfoDialog.show(
+      context,
+      title: ok ? 'Sefer kuyruğa eklendi' : 'Sefer eklenemedi',
+      status: ok ? 'KUYRUĞA EKLENDİ' : 'HATA',
+      description: ok
+          ? '$amount birlik $regionId seferine eklendi. Süre bittiğinde bölge fethedilir.'
+          : error,
+      actionLabel: 'Tamam',
     );
   }
 

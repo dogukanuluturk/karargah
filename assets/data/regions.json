@@ -78,6 +78,17 @@
       "desc": "Efsanevi altın ovası. Üç koldan savunulur."
     },
     {
+      "id": "kuzey_diyari",
+      "name": "Kuzey Diyarı",
+      "tier": 10,
+      "owner": "locked",
+      "power": 20000,
+      "garrison": { "asker": 300 },
+      "hourlyYield": { "food": 500, "wood": 500, "stone": 500, "iron": 500, "gold": 500 },
+      "marchTimeSec": 2000,
+      "desc": "Kuzeyin karlı ve gizemli toprakları. Fetih edilmeyi bekliyor."
+    },
+    {
       "id": "kizil_bayrak",
       "name": "Kızıl Bayrak Şehri",
       "tier": 4,

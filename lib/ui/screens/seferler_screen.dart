@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
-import '../../models/player_save_state.dart';
-import '../../models/queue_item.dart' show QueueItem, formatDuration;
+import '../../models/queue_item.dart' show formatDuration;
 import '../../providers/game_clock_notifier.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/game_providers.dart';
-import '../widgets/info_dialog.dart';
 
 class SeferlerScreen extends ConsumerWidget {
   const SeferlerScreen({super.key});
@@ -53,7 +51,7 @@ class SeferlerScreen extends ConsumerWidget {
                   else
                     ...expeditions.map((q) {
                       final unitName = balance.units[q.refId]?.name ?? q.refId;
-                      final goal = q.phase == 'raid' ? 'Yiyecek' : 'Savaş';
+                      final goal = q.targetRegionId != null ? 'Fetih' : (q.phase == 'raid' ? 'Yiyecek' : 'Savaş');
                       final progress = q.progress;
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),

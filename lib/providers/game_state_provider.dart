@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/engine/game_engine.dart';
 import '../models/defs.dart';
 import '../models/player_save_state.dart';
+import '../models/queue_item.dart';
 import 'game_providers.dart';
 
 /// Bölge durumlarını seed'ler (setup ekranı da kullanabilir).
@@ -55,6 +56,69 @@ class GameStateNotifier extends AsyncNotifier<PlayerSaveState> {
     save.lastSavedAtMs = now;
     await repo.saveSave(save);
     return save;
+  }
+
+  /// Bölge fetih: kilit/düşman kontrolünü kaldırır, save'ye yazar.
+  Future<bool> captureRegion(String regionId) async {
+    final save = state.value;
+    if (save == null) return false;
+    if (!_engine.captureRegion(save, regionId)) return false;
+    await ref.read(gameRepositoryProvider).saveSave(save);
+    state = AsyncData(save);
+    return true;
+  }
+
+  /// Sefer kuyruğuna bir hedef bölgeye sefer ekler (kilitli bölge için de).
+  /// Dönen hata sebebi, UI'a gösterilir; [ok] false ise [error] doludur.
+  Future<(bool, String)> queueRegionCapture({
+    required String regionId,
+    required String unitId,
+    required int amount,
+  }) async {
+    final save = state.value;
+    if (save == null) return (false, 'Kayıt bulunamadı. Sayfayı yenile.');
+    final balance = _engine.balance;
+    final regionDef = balance.regions[regionId];
+    if (regionDef == null) {
+      return (false, 'Hedef bölge bulunamadı: $regionId');
+    }
+
+    // 1. Asker düşümü: yetersizse sefer başlatma.
+    final available = save.troopCounts[unitId] ?? 0;
+    if (available < amount) {
+      return (false, '$amount birlik için yetersiz ordu. Mevcut: $available.');
+    }
+    if (amount <= 0) {
+      return (false, 'Gönderilecek birlik sayısı geçersiz.');
+    }
+
+    final marchSec = regionDef.marchTimeSec;
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    // 2. Aynı bölgeye çifte fetih engeli (yürürlükteki seferler).
+    for (final q in save.expeditionQueue) {
+      if (q.targetRegionId == regionId && q.phase != 'return') {
+        return (false, 'Bu bölgeye zaten aktif bir fetih seferi var. Sefer bitene kadar bekleyin.');
+      }
+    }
+
+    final isRaid = regionDef.initialOwner != 'player' || _engine.isRegionLocked(save, regionId);
+    final qi = QueueItem(
+      id: 'exp_${now}_${regionId}_$unitId',
+      kind: QueueKind.expedition,
+      refId: unitId,
+      amount: amount,
+      remainingSec: marchSec,
+      totalSec: marchSec,
+      phase: isRaid ? 'raid' : 'attack',
+      targetRegionId: regionId,
+    );
+    save.troopCounts[unitId] = available - amount;
+    save.expeditionQueue.add(qi);
+    save.lastSavedAtMs = now;
+    await ref.read(gameRepositoryProvider).saveSave(save);
+    state = AsyncData(save);
+    return (true, '');
   }
 
   OfflineSummary? offlineSummary;

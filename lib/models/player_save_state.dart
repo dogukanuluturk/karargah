@@ -29,7 +29,7 @@ class OwnedBuilding {
 
 class RegionState {
   final String regionId;
-  String owner; // 'player' | 'neutral' | 'kizil_sancak'
+  String owner; // 'player' | 'neutral' | 'kizil_sancak' | 'locked'
   int power; // AI simülasyonu ile değişebilir
 
   RegionState({

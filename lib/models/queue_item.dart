@@ -19,6 +19,9 @@ class QueueItem {
   /// Sefer için: 'attack' | 'raid' | 'return'.
   final String phase;
 
+  /// Sefer hedefi: regions.json id'si (fetih/kontrol değişimi için).
+  final String? targetRegionId;
+
   QueueItem({
     required this.id,
     required this.kind,
@@ -27,6 +30,7 @@ class QueueItem {
     required this.remainingSec,
     required this.totalSec,
     this.phase = 'idle',
+    this.targetRegionId,
   });
 
   bool get isDone => remainingSec <= 0;
@@ -41,6 +45,7 @@ class QueueItem {
         remainingSec: remainingSec ?? this.remainingSec,
         totalSec: totalSec,
         phase: phase,
+        targetRegionId: targetRegionId,
       );
 
   Map<String, dynamic> toJson() => {
@@ -51,6 +56,7 @@ class QueueItem {
         'remainingSec': remainingSec,
         'totalSec': totalSec,
         'phase': phase,
+        if (targetRegionId != null) 'targetRegionId': targetRegionId,
       };
 
   factory QueueItem.fromJson(Map<String, dynamic> j) => QueueItem(
@@ -61,6 +67,7 @@ class QueueItem {
         remainingSec: (j['remainingSec'] as num).toInt(),
         totalSec: (j['totalSec'] as num).toInt(),
         phase: j['phase'] as String? ?? 'idle',
+        targetRegionId: j['targetRegionId'] as String?,
       );
 }
 

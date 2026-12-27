@@ -95,6 +95,27 @@ class GameEngine {
   int ownedRegions(PlayerSaveState s) =>
       s.regions.where((r) => r.owner == 'player').length;
 
+  /// Bölgenin henüz oyuncu kontrolünde olmadığını döner (kilitli veya düşman).
+  bool isRegionLocked(PlayerSaveState s, String regionId) {
+    for (final r in s.regions) {
+      if (r.regionId == regionId && r.owner != 'player') return true;
+    }
+    return false;
+  }
+
+  /// Bir bölgeyi devralır: kilit/karşı taraf kontrolleri kaldırır.
+  /// Sefer tamamlandığında (hedef bölge tanımıyla) çağrılır.
+  bool captureRegion(PlayerSaveState s, String regionId) {
+    for (final r in s.regions) {
+      if (r.regionId != regionId) continue;
+      if (r.owner == 'player') return false;
+      r.owner = 'player';
+      s.notifications.add('Bölge fethedildi: $regionId');
+      return true;
+    }
+    return false;
+  }
+
   void _countdown(List<QueueItem> list, void Function() onDone) {
     for (var i = list.length - 1; i >= 0; i--) {
       final item = list[i];
@@ -135,6 +156,11 @@ class GameEngine {
         // Askerleri geri döndür.
         s.troopCounts[item.refId] =
             (s.troopCounts[item.refId] ?? 0) + item.amount;
+        // Sefer hedefi bir bölgeyse, tamamlanınca o bölgeyi fethedir.
+        final target = item.targetRegionId;
+        if (item.phase != 'return' && target != null) {
+          captureRegion(s, target);
+        }
         // Yağma seferinde yiyecek ödülü.
         if (item.phase == 'raid') {
           final reward = item.amount * 50.0;
