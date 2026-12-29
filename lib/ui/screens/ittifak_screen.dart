@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/player_save_state.dart';
+import '../../providers/game_state_provider.dart';
+import '../../providers/game_providers.dart';
 import '../widgets/info_dialog.dart';
 
 class IttifakScreen extends ConsumerWidget {
@@ -279,17 +282,55 @@ class _TableRow extends StatelessWidget {
   }
 }
 
-class _ChatPanel extends StatelessWidget {
+class _ChatPanel extends ConsumerStatefulWidget {
   const _ChatPanel();
 
   @override
+  ConsumerState<_ChatPanel> createState() => _ChatPanelState();
+}
+
+class _ChatPanelState extends ConsumerState<_ChatPanel> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _send(BuildContext context, WidgetRef ref) {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+
+    final saveAsync = ref.read(gameStateProvider);
+    final save = saveAsync.value;
+    if (save == null) return;
+
+    final tick = save.elapsedGameSec ~/ 60;
+    final message = ChatMessage(
+      sender: save.stateName,
+      text: text,
+      dayTick: tick,
+    );
+
+    save.allianceChat.insert(0, message);
+    ref.read(gameRepositoryProvider).saveSave(save);
+
+    setState(() {
+      _controller.clear();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final saveAsync = ref.watch(gameStateProvider);
+    final save = saveAsync.value;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text('İTTİFAK SOHBETİ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppTheme.gold)),
         const SizedBox(height: 8),
-        // Kanal sekmeleri
         Row(
           children: [
             _ChatTab('İttifak', true),
@@ -298,7 +339,6 @@ class _ChatPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        // Sabitlenmiş duyuru banner'ı
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -315,24 +355,75 @@ class _ChatPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        // Mesaj listesi (placeholder)
-        const Expanded(child: Text('Mesaj listesi...')),
-        // Alt input alanı
+        Expanded(
+          child: save == null || save.allianceChat.isEmpty
+              ? const Center(child: Text('Henüz mesaj yok.', style: TextStyle(fontSize: 11, color: AppTheme.textMuted)))
+              : ListView.builder(
+                  reverse: true,
+                  itemCount: save.allianceChat.length,
+                  itemBuilder: (context, index) {
+                    final msg = save.allianceChat[index];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 110,
+                            child: Text(msg.sender, style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary, fontWeight: FontWeight.w600)),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(msg.text, style: const TextStyle(fontSize: 11, color: AppTheme.textTitle)),
+                                const SizedBox(height: 2),
+                                Text('Gün ${msg.dayTick}', style: const TextStyle(fontSize: 9, color: AppTheme.textMuted)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
         Container(
           color: AppTheme.card,
           padding: const EdgeInsets.all(8),
           child: Row(
             children: [
-              const Expanded(child: Text('Mesaj yaz...', style: TextStyle(color: AppTheme.textMuted, fontSize: 11))),
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  style: const TextStyle(fontSize: 11, color: AppTheme.textTitle),
+                  decoration: InputDecoration(
+                    hintText: 'Mesaj yaz...',
+                    hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: AppTheme.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: AppTheme.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: AppTheme.gold),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    isDense: true,
+                  ),
+                  maxLines: null,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _send(context, ref),
+                ),
+              ),
               const SizedBox(width: 8),
               ElevatedButton(
-                onPressed: () => InfoDialog.show(
-                  context,
-                  title: 'İttifak Sohbeti',
-                  status: 'Kanal: İttifak',
-                  description: 'Mesaj gönderimi için kanal seçimi yapılmalı. Gönderim sistemde bekliyor.',
-                  actionLabel: 'Tamam',
-                ),
+                onPressed: () => _send(context, ref),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.gold,
                   foregroundColor: AppTheme.canvas,
