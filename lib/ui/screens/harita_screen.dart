@@ -17,18 +17,24 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
   String _selectedFilter = 'Tümü';
   int _selectedIdx = 0;
 
+  /// Harita yakınlaştırma oranı.
+  static const double _minScale = 1.0;
+  static const double _maxScale = 1.5;
+  static const double _scaleStep = 0.25;
+  double _scale = _minScale;
+
   static const _regions = [
     {
       'id': 'kizil_cep',
-      'name': 'KIZILHİSAR',
-      'type': 'DÜŞMAN TOPRAĞI • Bölge Sv. 18',
+      'name': 'Kızıl Cephe',
+      'type': 'DÜŞMAN TOPRAĞI • Bölge Sv. 2',
       'owner': 'Kızıl Sancak Devleti',
       'coord': 'X: 428  Y: 176',
       'bonus': '+%15 Demir Üretimi',
-      'power': '86.400',
-      'yield': '+640/sa Demir',
-      'distance': '18 km • 00:14:20',
-      'tier': '18',
+      'power': '2.600',
+      'yield': '+180/sa Demir',
+      'distance': '18 km • 00:10:00',
+      'tier': '2',
     },
     {
       'id': 'kuzey_diyari',
@@ -44,27 +50,27 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
     },
     {
       'id': 'akkale',
-      'name': 'AKKALE GEÇİDİ',
-      'type': 'MÜTTEFİK BÖLGE • Bölge Sv. 21',
-      'owner': 'Kuzey Muhafızları',
+      'name': 'Ak Kale',
+      'type': 'DÜŞMAN TOPRAĞI • Bölge Sv. 3',
+      'owner': 'Kızıl Sancak Devleti',
       'coord': 'X: 390  Y: 142',
       'bonus': '+%10 Ticaret Yolu',
-      'power': '–',
-      'yield': '–',
-      'distance': '–',
-      'tier': '21',
+      'power': '9.500',
+      'yield': '+350/sa Altın',
+      'distance': '25 km • 00:25:00',
+      'tier': '3',
     },
     {
       'id': 'demir_gecidi',
-      'name': 'DEMİR BOĞAZI',
-      'type': 'KAYNAK BÖLGESİ • Bölge Sv. 15',
+      'name': 'Demir Geçidi',
+      'type': 'KAYNAK BÖLGESİ • Bölge Sv. 2',
       'owner': 'Tarafsız Garnizon',
       'coord': 'X: 465  Y: 230',
       'bonus': '+%25 Maden Hızı',
-      'power': '–',
-      'yield': '–',
-      'distance': '–',
-      'tier': '15',
+      'power': '3.800',
+      'yield': '+520/sa Demir',
+      'distance': '15 km • 00:15:00',
+      'tier': '2',
     },
   ];
 
@@ -131,8 +137,20 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
       ),
       child: Stack(
         children: [
-          Positioned.fill(child: CustomPaint(painter: _WorldGridPainter())),
-          ..._buildPins(),
+          Positioned.fill(
+            child: ClipRect(
+              child: Transform.scale(
+                scale: _scale,
+                alignment: Alignment.center,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: CustomPaint(painter: _WorldGridPainter())),
+                    ..._buildPins(),
+                  ],
+                ),
+              ),
+            ),
+          ),
           Positioned(
             top: 16,
             left: 16,
@@ -164,10 +182,10 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
 
   List<Widget> _buildPins() {
     return [
-      _mapPin(0, 0.28, 0.32, 'Kızılhisar', AppTheme.danger),
-      _mapPin(1, 0.52, 0.48, 'Kuzey Vadisi (Başkent)', AppTheme.gold),
-      _mapPin(2, 0.72, 0.26, 'Akkale Geçidi', AppTheme.ally),
-      _mapPin(3, 0.66, 0.68, 'Demir Boğazı', AppTheme.gold),
+      _mapPin(0, 0.28, 0.32, 'Kızıl Cephe', AppTheme.danger),
+      _mapPin(1, 0.52, 0.48, 'Kuzey Diyarı', AppTheme.gold),
+      _mapPin(2, 0.72, 0.26, 'Ak Kale', AppTheme.danger),
+      _mapPin(3, 0.66, 0.68, 'Demir Geçidi', AppTheme.gold),
     ];
   }
 
@@ -300,7 +318,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: () {},
+              onTap: () => setState(() => _scale = _maxScale),
               borderRadius: BorderRadius.circular(10),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -333,7 +351,11 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
       ),
       child: IconButton(
         icon: Icon(icon, color: AppTheme.textTitle, size: 22),
-        onPressed: () {},
+        onPressed: () => setState(() {
+          _scale = isFirst
+              ? (_scale + _scaleStep).clamp(_minScale, _maxScale)
+              : (_scale - _scaleStep).clamp(_minScale, _maxScale);
+        }),
         tooltip: tooltip,
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(),
@@ -411,7 +433,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
           const SizedBox(height: 10),
           _statRow(Icons.hardware, AppTheme.info, 'Kaynak', active['yield']!),
           const SizedBox(height: 10),
-          _statRow(Icons.directions_walk, AppTheme.gold, 'Mesafe & Yürüyõş', active['distance']!),
+          _statRow(Icons.directions_walk, AppTheme.gold, 'Mesafe & Yürüyüş', active['distance']!),
           const SizedBox(height: 16),
           // Taktik not
           Container(
@@ -428,7 +450,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Kültaç Kalesi üzerinden giden kesikli yürüyõü hattı açık. Kuşatma bölkeleri 14 dakika 20 saniyede surlara ulaşır.',
+                    'Kültaç Kalesi üzerinden giden kesikli yürüyüş hattı açık. Kuşatma birlikleri 14 dakika 20 saniyede surlara ulaşır.',
                     style: const TextStyle(color: AppTheme.textMuted, fontSize: 12, height: 1.4),
                   ),
                 ),
@@ -691,7 +713,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
           context,
           title: r['name']!,
           status: r['type']!,
-          description: '${r['owner']} kontrolünüdeki bölge bonusu: ${r['bonus']}.',
+          description: '${r['owner']} kontrolündeki bölge bonusu: ${r['bonus']}.',
           details: {
             'Hâkim': r['owner']!,
             'Koordinat': r['coord']!,

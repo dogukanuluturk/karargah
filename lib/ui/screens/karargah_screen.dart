@@ -132,7 +132,7 @@ class KarargahScreen extends ConsumerWidget {
                                     title: 'Devlet Odaklanması',
                                     status: state.focusType.labelTr,
                                     description:
-                                        'Odaklanması, kaynak üretimini yönlendirdiğin devlet siyasetidir. '
+                                        'Devlet odağı, kaynak üretimini yönlendirdiğin siyasettir. '
                                         'Odak değiştirmek için Ayarlar ekranını kullanabilirsin.',
                                     details: {
                                       'Karargâh Seviyesi': 'Sv. $hqLevel',
@@ -337,7 +337,27 @@ class KarargahScreen extends ConsumerWidget {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
             ElevatedButton(
               onPressed: () {
-                if (selected == null) return;
+                if (selected == null || cost == null) return;
+                // Maliyeti mevcut stoklardan kontrol et.
+                final missing = <String>[];
+                for (final e in cost.entries) {
+                  if ((state.stocks[e.key] ?? 0) < e.value) {
+                    missing.add('${e.key.labelTr} ${(e.value - (state.stocks[e.key] ?? 0)).round()}');
+                  }
+                }
+                if (missing.isNotEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Kaynak yetersiz: ${missing.join(", ")}'),
+                      backgroundColor: AppTheme.danger,
+                    ),
+                  );
+                  return;
+                }
+                for (final e in cost.entries) {
+                  final v = (state.stocks[e.key] ?? 0) - e.value;
+                  state.stocks[e.key] = v < 0 ? 0 : v;
+                }
                 final qi = QueueItem(
                   id: DateTime.now().millisecondsSinceEpoch.toString(),
                   kind: QueueKind.construction,
@@ -347,6 +367,7 @@ class KarargahScreen extends ConsumerWidget {
                   totalSec: time ?? 60,
                 );
                 state.constructionQueue.add(qi);
+                state.lastSavedAtMs = DateTime.now().millisecondsSinceEpoch;
                 ref.read(gameRepositoryProvider).saveSave(state);
                 Navigator.pop(ctx);
               },
@@ -550,6 +571,10 @@ class KarargahScreen extends ConsumerWidget {
         (q, balance?.buildings[q.refId]?.name ?? q.refId),
       for (final q in s.trainingQueue)
         (q, balance?.units[q.refId]?.name ?? q.refId),
+      for (final q in s.researchQueue)
+        (q, balance?.researches[q.refId]?.name ?? q.refId),
+      for (final q in s.expeditionQueue)
+        (q, 'Sefer: ${balance?.units[q.refId]?.name ?? q.refId}'),
     ];
     if (entries.isEmpty) {
       return [
