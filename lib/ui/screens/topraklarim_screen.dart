@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/defs.dart';
 import '../../models/player_save_state.dart';
+import '../../models/queue_item.dart';
 import '../../models/resource_type.dart';
 import '../../providers/game_providers.dart';
 import '../../providers/game_state_provider.dart';
@@ -25,6 +26,95 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
         BuildingStatus.upgrading => 'Yükseltiliyor',
         BuildingStatus.idle => 'Aktif',
       };
+
+  /// Seçili yapının bir sonraki seviye maliyetini ve süresini gösteren onay
+  /// penceresi. Onayda kaynakları düşürür, inşaat kuyruğuna QueueItem ekler
+  /// ve kaydı yazar (karargah_screen'deki inşaat akışıyla aynı desen).
+  void _showUpgradeDialog(OwnedBuilding b, BuildingDef? def) {
+    final save = ref.read(gameStateProvider).value;
+    if (save == null) return;
+    if (def == null) {
+      InfoDialog.show(
+        context,
+        title: b.buildingId,
+        status: _levelLabel(b),
+        description: 'Bu yapı için geliştirme tanımı bulunamadı.',
+        actionLabel: 'Tamam',
+      );
+      return;
+    }
+    final next = b.level + 1;
+    if (b.level >= def.maxLevel) {
+      InfoDialog.show(
+        context,
+        title: '${def.name} • ${_levelLabel(b)}',
+        status: 'En yüksek seviye',
+        description:
+            '${def.name} zaten Sv. ${def.maxLevel} seviyesinde, daha fazla '
+            'geliştirilemez.',
+        actionLabel: 'Tamam',
+      );
+      return;
+    }
+    // Sv. b.level -> b.level+1 geçişinin maliyeti ve süresi
+    // (karargah_screen'deki inşaat formülüyle aynı konvansiyon).
+    final cost = def.costForLevel(b.level + 1);
+    final time = def.buildTimeSecForLevel(b.level + 1);
+    final missing = <String>[];
+    for (final e in cost.entries) {
+      if (e.value <= 0) continue;
+      final have = save.stocks[e.key] ?? 0;
+      if (have < e.value) {
+        missing.add('${e.key.labelTr} ${(e.value - have).ceil()}');
+      }
+    }
+    InfoDialog.show(
+      context,
+      title: '${def.name} • Sv. ${b.level} → $next',
+      status: missing.isEmpty ? 'Onay bekliyor' : 'Kaynak yetersiz',
+      description: missing.isEmpty
+          ? 'Geliştirme inşaat kuyruğuna eklenir, maliyet anında düşülür.'
+          : 'Kaynak yetersiz: ${missing.join(", ")}. '
+              'Önce üretimi veya depoyu güçlendir.',
+      details: {
+        for (final e in cost.entries.where((e) => e.value > 0))
+          e.key.labelTr: '${e.value.round()} / elde ${((save.stocks[e.key] ?? 0)).round()}',
+        'Süre': formatDuration(time),
+      },
+      actionLabel: missing.isEmpty ? 'Geliştir' : null,
+      onAction: () => _queueUpgrade(save, b, def, cost, time),
+    );
+  }
+
+  /// Onaylanan geliştirmeyi uygular: stok düşümü + kuyruk kaydı + save.
+  void _queueUpgrade(
+    PlayerSaveState save,
+    OwnedBuilding b,
+    BuildingDef def,
+    Map<ResourceType, double> cost,
+    int time,
+  ) {
+    for (final e in cost.entries) {
+      final v = (save.stocks[e.key] ?? 0) - e.value;
+      save.stocks[e.key] = v < 0 ? 0 : v;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final qi = QueueItem(
+      id: 'up_${now}_${b.buildingId}',
+      kind: QueueKind.construction,
+      refId: b.buildingId,
+      amount: b.level + 1,
+      remainingSec: time,
+      totalSec: time,
+    );
+    save.constructionQueue.add(qi);
+    save.lastSavedAtMs = now;
+    ref.read(gameRepositoryProvider).saveSave(save);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${def.name} Sv. ${b.level + 1} kuyruğa eklendi.')),
+    );
+    setState(() {});
+  }
 
   /// En yüksek iki saatlik üretim: "Yiyecek +900/sa • Odun +760/sa".
   String _prodText(BuildingDef def, int level) {
@@ -218,20 +308,7 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
                     child: Text('Seçili Yapı: $activeName ($activeLvl) • $activeProd', style: const TextStyle(color: AppTheme.textTitle, fontWeight: FontWeight.w600)),
                   ),
                   ElevatedButton(
-                    onPressed: () => InfoDialog.show(
-                      context,
-                      title: '$activeName • Geliştirme',
-                      status: '$activeLvl • ${_statusLabel(activeBuilding)}',
-                      description: activeDef == null
-                          ? '$activeName için geliştirme tanımı bulunamadı.'
-                          : '${activeDef.name} bir sonraki seviyeye taşındığında '
-                              'getirisi artar. Geliştirme, inşaat kuyruğunda sıraya girer.',
-                      details: {
-                        'Mevcut getiri': activeProd.isEmpty ? '—' : activeProd,
-                        'Seviye': '$activeLvl / Sv. ${activeDef?.maxLevel ?? '-'}',
-                      },
-                      actionLabel: 'Tamam',
-                    ),
+                    onPressed: () => _showUpgradeDialog(activeBuilding, activeDef),
                     style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas),
                     child: const Text('Yapıyı Geliştir', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),

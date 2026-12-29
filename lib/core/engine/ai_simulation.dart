@@ -18,7 +18,7 @@ class AiSimulation {
     'Ece Kaya',
   ];
 
-  /// Oyun günü bazlı hafif adım. `elapsedGameSec / 86400` = gün indeksi.
+  /// Oyun günü bazlı hafif adım. `elapsedGameSec / 60` = gün indeksi (1 gün = 1 dk).
   /// Her gün 1 kez çağrılır (GameClockNotifier gün sınırını izler).
   void advanceDay(PlayerSaveState s, int dayIndex) {
     _strengthenRivals(s);

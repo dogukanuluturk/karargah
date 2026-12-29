@@ -90,7 +90,7 @@ class DiplomasiScreen extends ConsumerWidget {
                 context,
                 title: 'Saldırmazlık Paktı',
                 status: 'Sürüyor',
-                description: 'Ortak tehditlere karşı juntos savunma aktif.',
+                description: 'Ortak tehditlere karşı ortak savunma aktif.',
                 actionLabel: 'Tamam',
               )),
               const Divider(color: AppTheme.border),

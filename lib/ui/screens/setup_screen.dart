@@ -80,7 +80,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                   ),
                   const SizedBox(height: 24),
                   const Text(
-                    'KARAGÂH',
+                    'KARARGÂH',
                     style: TextStyle(
                       color: AppTheme.gold,
                       fontSize: 22,

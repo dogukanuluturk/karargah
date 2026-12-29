@@ -20,10 +20,7 @@ class GameEngine {
     var finishedExpeditions = 0;
 
     // Pasif saniyelik kaynak üretimi kapatıldı (Faz 1).
-    _countdown(s.constructionQueue, () {
-      finishedBuilds++;
-      s.notifications.add('İnşaat tamamlandı.');
-    });
+    finishedBuilds += _countdownBuilds(s, s.constructionQueue);
     finishedTrains += _countdownTrains(s, s.trainingQueue);
     _countdown(s.researchQueue, () => finishedResearch++);
     finishedExpeditions += _countdownExpeditions(s, s.expeditionQueue);
@@ -116,6 +113,29 @@ class GameEngine {
     return false;
   }
 
+  /// İnşaat kuyruğunu ilerletir; tamamlanan işlerde binayı oluşturur veya
+  /// seviyesini 1 artırır (status = idle) ve gerçek adla bildirim yazar.
+  int _countdownBuilds(PlayerSaveState s, List<QueueItem> list) {
+    var done = 0;
+    for (var i = list.length - 1; i >= 0; i--) {
+      final item = list[i];
+      list[i] = item.copyWith(remainingSec: item.remainingSec - 1);
+      if (list[i].isDone) {
+        list.removeAt(i);
+        final b = s.buildings.putIfAbsent(
+          item.refId,
+          () => OwnedBuilding(buildingId: item.refId, level: 0),
+        );
+        b.level++;
+        b.status = BuildingStatus.idle;
+        final name = balance.buildings[item.refId]?.name ?? item.refId;
+        s.notifications.add('İnşaat tamamlandı: $name Sv. ${b.level}');
+        done++;
+      }
+    }
+    return done;
+  }
+
   void _countdown(List<QueueItem> list, void Function() onDone) {
     for (var i = list.length - 1; i >= 0; i--) {
       final item = list[i];
@@ -186,7 +206,7 @@ class GameEngine {
   /// döngü sınırlıdır (aşırı uzun yokluklarda 24 saatlik tavan).
   GameTickResult advanceBy(PlayerSaveState s, int seconds) {
     var builds = 0, trains = 0, research = 0, expeditions = 0;
-    final capped = seconds.clamp(0, 86400 * 30);
+    final capped = seconds.clamp(0, 86400);
     for (var i = 0; i < capped; i++) {
       final r = tick(s);
       builds += r.finishedBuilds;

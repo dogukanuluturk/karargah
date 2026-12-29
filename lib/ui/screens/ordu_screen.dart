@@ -516,7 +516,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
                 title: 'Yaralıları İyileştir',
                 status: 'Revir • 0 yaralı',
                 description:
-                    'Yaralı askarı iyileştirmek için yiyecek kaynaçı tüketilir. '
+                    'Yaralı askeri iyileştirmek için yiyecek kaynağı tüketilir. '
                     'Şu anda iyileştirilecek yaralı yok.',
                 details: {
                   'Yaralı': '0',
@@ -648,7 +648,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
                       Row(
                         children: [
                           const Text(
-                            'Eğitim süryor',
+                            'Eğitim sürüyor',
                             style: TextStyle(
                               color: AppTheme.textSecondary,
                               fontSize: 10,
@@ -943,7 +943,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
     const positions = [
       ['Sol Flank', 'Merkez', 'Sağ Flank'],
       ['Arka Kafile', 'Komuta Merkezi', 'İleri Sırt'],
-      ['Keçe', 'Reserve', 'Gözetleme'],
+      ['Gözcü', 'Yedek', 'Gözetleme'],
     ];
 
     return Container(
