@@ -124,11 +124,11 @@ class _DiplomasiScreenState extends ConsumerState<DiplomasiScreen> {
               children: [
                 const Text('KOMSU DEVLETLER', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
                 const SizedBox(height: 8),
-                _Chip('Tümü', _filter == 'Tümü'),
+                _Chip('Tümü', _filter == 'Tümü', onTap: () => setState(() => _filter = 'Tümü')),
                 const SizedBox(width: 6),
-                _Chip('Müttefik', _filter == 'Müttefik'),
+                _Chip('Müttefik', _filter == 'Müttefik', onTap: () => setState(() => _filter = 'Müttefik')),
                 const SizedBox(width: 6),
-                _Chip('Savaşta', _filter == 'Savaşta'),
+                _Chip('Savaşta', _filter == 'Savaşta', onTap: () => setState(() => _filter = 'Savaşta')),
               ],
             ),
           ),
@@ -294,8 +294,9 @@ class _DiplomasiScreenState extends ConsumerState<DiplomasiScreen> {
 class _Chip extends StatelessWidget {
   final String label;
   final bool active;
+  final VoidCallback onTap;
 
-  const _Chip(this.label, this.active);
+  const _Chip(this.label, this.active, {required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -308,7 +309,7 @@ class _Chip extends StatelessWidget {
         border: Border.all(color: color, width: 1),
       ),
       child: GestureDetector(
-        onTap: () {},
+        onTap: onTap,
         child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w600)),
       ),
     );
@@ -404,7 +405,7 @@ class _ActionCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(color: color, width: 1),
                   ),
-                  child: Text(onTap == null ? 'SEÇİNİZ' : 'ÇALIŞTIRI', style: TextStyle(fontSize: 8, color: color)),
+                  child: Text(onTap == null ? 'SEÇİNİZ' : 'ÇALIŞTIR', style: TextStyle(fontSize: 8, color: color)),
                 ),
               ],
             ),
