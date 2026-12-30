@@ -82,7 +82,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
                                     save, balance, engine, armyPower, troopCap,
                                   ),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 14),
                                 Expanded(
                                   flex: 25,
                                   child: _buildGarnizonRevir(
@@ -538,7 +538,7 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
                   Icon(Icons.healing, size: 14, color: AppTheme.canvas),
                   SizedBox(width: 6),
                   Text(
-                    'Yaralılı İyileştir',
+                    'Yaralıları İyileştir',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -569,8 +569,8 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 14, color: color),
-              const SizedBox(width: 4),
+              Icon(icon, size: 12, color: color),
+              const SizedBox(width: 3),
               Text(
                 label,
                 maxLines: 1,
@@ -579,18 +579,18 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
                   color: color == AppTheme.danger
                       ? color
                       : AppTheme.textSecondary,
-                  fontSize: 8,
+                  fontSize: 7.5,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           Text(
             value,
             style: TextStyle(
               color: color == AppTheme.danger ? color : AppTheme.textTitle,
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -977,16 +977,24 @@ class _OrduScreenState extends ConsumerState<OrduScreen> {
             ],
           ),
           const SizedBox(height: 10),
+          // Satırlar kalan yüksekliği eşit böler; hiçbir hücre kesilmez.
           Expanded(
-            child: GridView.count(
-              crossAxisCount: 3,
-              crossAxisSpacing: 6,
-              mainAxisSpacing: 6,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              children: positions.expand((row) => row.map((pos) {
-                return _formationSlot(pos);
-              })).toList(),
+            child: Column(
+              children: [
+                for (var r = 0; r < positions.length; r++) ...[
+                  if (r > 0) const SizedBox(height: 6),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        for (var c = 0; c < positions[r].length; c++) ...[
+                          if (c > 0) const SizedBox(width: 6),
+                          Expanded(child: _formationSlot(positions[r][c])),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],

@@ -12,15 +12,15 @@ class DiplomasiScreen extends ConsumerStatefulWidget {
 
 class _DiplomasiScreenState extends ConsumerState<DiplomasiScreen> {
   String _filter = 'Tümü';
-  String? _selected;
+  String? _selected = 'Kızıl Sancak Devleti';
 
   final List<Map<String, dynamic>> _countries = const [
     {
       'name': 'Kızıl Sancak Devleti',
       'power': '8.420.600',
       'territory': '12',
-      'relation': 72,
-      'status': 'Müttefik',
+      'relation': -85,
+      'status': 'Savaşta',
     },
     {
       'name': 'Mavigöl Krallığı',
@@ -122,7 +122,7 @@ class _DiplomasiScreenState extends ConsumerState<DiplomasiScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('KOMSU DEVLETLER', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
+                const Text('KOMŞU DEVLETLER', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
                 const SizedBox(height: 8),
                 _Chip('Tümü', _filter == 'Tümü', onTap: () => setState(() => _filter = 'Tümü')),
                 const SizedBox(width: 6),
@@ -161,7 +161,8 @@ class _DiplomasiScreenState extends ConsumerState<DiplomasiScreen> {
         children: [
           _buildDetailHeader(),
           const Divider(height: 1, color: AppTheme.border),
-          Expanded(
+          // Aksiyonlar: sabırlı yükseklik, taşarsa kendi içinde kaydırır.
+          Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -170,8 +171,19 @@ class _DiplomasiScreenState extends ConsumerState<DiplomasiScreen> {
                   const Text('AKSIYONLAR', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
                   const SizedBox(height: 10),
                   _buildActionGrid(),
-                  const SizedBox(height: 16),
-                  const Text('SON DIPLOMATIK KAYITLAR', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1, color: AppTheme.border),
+          // Kayıtlar: kalan yüksekliği alır, son satır kesilmez.
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('SON DİPLOMATİK KAYITLAR', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.gold)),
                   const SizedBox(height: 8),
                   _buildRecords(),
                 ],

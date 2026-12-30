@@ -450,7 +450,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Kültaç Kalesi üzerinden giden kesikli yürüyüş hattı açık. Kuşatma birlikleri 14 dakika 20 saniyede surlara ulaşır.',
+                    _marchNote(active['distance']!),
                     style: const TextStyle(color: AppTheme.textMuted, fontSize: 12, height: 1.4),
                   ),
                 ),
@@ -674,6 +674,13 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
           : error,
       actionLabel: 'Tamam',
     );
+  }
+
+  String _marchNote(String distance) {
+    final parts = distance.split('•').map((e) => e.trim()).toList();
+    final km = parts.isNotEmpty ? parts[0] : '';
+    final sure = parts.length > 1 ? parts[1] : '';
+    return 'Kültaç Kalesi üzerinden giden kesikli yürüyüş hattı açık. Kuşatma birlikleri $km ($sure) surlara ulaşır.';
   }
 
   Widget _statRow(IconData icon, Color color, String label, String value) {

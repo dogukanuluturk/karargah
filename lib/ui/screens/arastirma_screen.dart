@@ -20,6 +20,18 @@ class _ArastirmaScreenState extends ConsumerState<ArastirmaScreen> {
   String _selectedId = '';
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final balance = ref.read(balanceProvider).value;
+      if (balance == null || balance.researches.isEmpty) return;
+      final first = balance.researches.values.toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+      setState(() => _selectedId = first.first.id);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.canvas,

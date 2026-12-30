@@ -350,7 +350,7 @@ class _ChatPanelState extends ConsumerState<_ChatPanel> {
             children: [
               Icon(Icons.announcement, size: 16, color: AppTheme.textMuted),
               SizedBox(width: 6),
-              Expanded(child: Text('Kuzey geçidi için defensa destek bekleniyor.', style: TextStyle(fontSize: 10, color: AppTheme.textMuted))),
+              Expanded(child: Text('Kuzey geçidi için savunma desteği bekleniyor.', style: TextStyle(fontSize: 10, color: AppTheme.textMuted))),
             ],
           ),
         ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math show cos, pi, sin;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
@@ -206,8 +208,12 @@ class _TopraklarimScreenState extends ConsumerState<TopraklarimScreen> {
                       final b = owned[i];
                       final def = balance.buildings[b.buildingId];
                       final name = def?.name ?? b.buildingId;
-                      final fx = (i % 3) / 2 - 0.5;
-                      final fy = (i ~/ 3) / 2 - 0.2;
+                      // Etiketler kalenin dış çemberinde (elips halkasında)
+                      // dağıtılır; merkez bandı boş kalır, böylece ortadaki
+                      // 'KARARGÂH KALESİ' yazısıyla hiçbir etiket çakışmaz.
+                      final t = 2 * math.pi * i / owned.length - math.pi / 2;
+                      final fx = 0.86 * math.cos(t);
+                      final fy = 0.84 * math.sin(t);
                       return Align(
                         alignment: Alignment(fx, fy),
                         child: GestureDetector(
