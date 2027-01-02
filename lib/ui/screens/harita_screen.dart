@@ -17,11 +17,57 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
   String _selectedFilter = 'Tümü';
   int _selectedIdx = 0;
 
-  /// Harita yakınlaştırma oranı.
-  static const double _minScale = 1.0;
-  static const double _maxScale = 1.5;
-  static const double _scaleStep = 0.25;
-  double _scale = _minScale;
+  /// Harita kaydırma / yakınlaştırma kontrolcüsü.
+  final TransformationController _transformationController = TransformationController();
+  Size _viewportSize = Size.zero;
+
+  static const double _minScale = 0.8;
+  static const double _maxScale = 2.5;
+  static const double _zoomFactor = 1.25;
+
+  /// Pinlerin görünüm alanına göre oransal konumları.
+  static const List<Offset> _pinPositions = [
+    Offset(0.28, 0.32),
+    Offset(0.52, 0.48),
+    Offset(0.72, 0.26),
+    Offset(0.66, 0.68),
+  ];
+
+  @override
+  void dispose() {
+    _transformationController.dispose();
+    super.dispose();
+  }
+
+  /// Mevcut matrisi merkez etrafında `factor` katına ölçekler.
+  void _zoomBy(double factor) {
+    final current = _transformationController.value;
+    final currentScale = current.getMaxScaleOnAxis();
+    final target = (currentScale * factor).clamp(_minScale, _maxScale).toDouble();
+    if ((target - currentScale).abs() < 1e-6) return;
+    final ratio = target / currentScale;
+    final focal = Offset(_viewportSize.width / 2, _viewportSize.height / 2);
+    final zoom = Matrix4.identity()
+      ..setEntry(0, 0, ratio)
+      ..setEntry(1, 1, ratio)
+      ..setEntry(0, 3, focal.dx * (1 - ratio))
+      ..setEntry(1, 3, focal.dy * (1 - ratio));
+    _transformationController.value = zoom.multiplied(current);
+  }
+
+  /// Seçili bölge pinini ekranın ortasına getirir.
+  void _focusOnPin(int idx) {
+    if (_viewportSize.isEmpty) return;
+    final pos = _pinPositions[idx];
+    final pinScene = Offset(pos.dx * _viewportSize.width, pos.dy * _viewportSize.height);
+    final center = Offset(_viewportSize.width / 2, _viewportSize.height / 2);
+    const targetScale = 1.5;
+    _transformationController.value = Matrix4.identity()
+      ..setEntry(0, 0, targetScale)
+      ..setEntry(1, 1, targetScale)
+      ..setEntry(0, 3, center.dx - pinScene.dx * targetScale)
+      ..setEntry(1, 3, center.dy - pinScene.dy * targetScale);
+  }
 
   static const _regions = [
     {
@@ -138,17 +184,30 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: ClipRect(
-              child: Transform.scale(
-                scale: _scale,
-                alignment: Alignment.center,
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: CustomPaint(painter: _WorldGridPainter())),
-                    ..._buildPins(),
-                  ],
-                ),
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                _viewportSize = constraints.biggest;
+                return ClipRect(
+                  child: InteractiveViewer(
+                    transformationController: _transformationController,
+                    constrained: false,
+                    minScale: _minScale,
+                    maxScale: _maxScale,
+                    boundaryMargin: const EdgeInsets.all(double.infinity),
+                    clipBehavior: Clip.none,
+                    child: SizedBox(
+                      width: constraints.maxWidth,
+                      height: constraints.maxHeight,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(child: CustomPaint(painter: _WorldGridPainter())),
+                          ..._buildPins(),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
           Positioned(
@@ -318,7 +377,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: () => setState(() => _scale = _maxScale),
+              onTap: () => _focusOnPin(_selectedIdx),
               borderRadius: BorderRadius.circular(10),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -351,11 +410,7 @@ class _HaritaScreenState extends ConsumerState<HaritaScreen> {
       ),
       child: IconButton(
         icon: Icon(icon, color: AppTheme.textTitle, size: 22),
-        onPressed: () => setState(() {
-          _scale = isFirst
-              ? (_scale + _scaleStep).clamp(_minScale, _maxScale)
-              : (_scale - _scaleStep).clamp(_minScale, _maxScale);
-        }),
+        onPressed: () => _zoomBy(isFirst ? _zoomFactor : 1 / _zoomFactor),
         tooltip: tooltip,
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(),

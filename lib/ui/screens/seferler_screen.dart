@@ -5,6 +5,8 @@ import '../../models/queue_item.dart' show formatDuration;
 import '../../providers/game_clock_notifier.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/game_providers.dart';
+import '../../core/engine/game_engine.dart';
+import '../../ui/screens/karargah_screen.dart' show showExpeditionDialog;
 
 class SeferlerScreen extends ConsumerWidget {
   const SeferlerScreen({super.key});
@@ -21,6 +23,9 @@ class SeferlerScreen extends ConsumerWidget {
         body: Center(child: CircularProgressIndicator(color: AppTheme.gold)),
       );
     }
+    final engine = GameEngine(balance);
+    final army = engine.troopCount(save);
+    final totalPower = engine.totalPower(save);
     final expeditions = save.expeditionQueue;
     return Scaffold(
       backgroundColor: AppTheme.canvas,
@@ -36,8 +41,51 @@ class SeferlerScreen extends ConsumerWidget {
             title: const Text('SEFERLER • Aktif Sefer',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
           ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.card,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppTheme.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Kışlada Hazır Ordu',
+                              style: TextStyle(color: AppTheme.textMuted, fontSize: 11, fontWeight: FontWeight.w600)),
+                          Text('$army birim • ${_fmtPower(totalPower)} güç',
+                              style: const TextStyle(color: AppTheme.textTitle, fontSize: 15, fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => showExpeditionDialog(context, ref),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.gold,
+                        foregroundColor: AppTheme.canvas,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('+ Yeni Sefer Başlat',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           SliverPadding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,5 +130,11 @@ class SeferlerScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  static String _fmtPower(int v) {
+    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)}M';
+    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}B';
+    return '$v';
   }
 }

@@ -15,11 +15,38 @@ import '../widgets/cephanelik_dialog.dart';
 /// Sefer amacı: gıda toplama (yiyecek) ya da bölge savaşı.
 enum _ExpeditionGoal { raid, war }
 
-class KarargahScreen extends ConsumerWidget {
+class KarargahScreen extends ConsumerStatefulWidget {
   const KarargahScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<KarargahScreen> createState() => _KarargahScreenState();
+}
+
+class _KarargahScreenState extends ConsumerState<KarargahScreen> {
+  /// Son saatlik üretim örneklemeleri (Yiyecek, Odun).
+  final List<double> _foodSamples = [];
+  final List<double> _woodSamples = [];
+  static const int _maxSamples = 24;
+
+  double _lastFood = -1;
+  double _lastWood = -1;
+
+  /// Üretim değiştiğinde ya da örnek yoksa yeni örnek ekler.
+  void _recordProduction(double food, double wood) {
+    if (_foodSamples.isEmpty || food != _lastFood || wood != _lastWood) {
+      _foodSamples.add(food);
+      _woodSamples.add(wood);
+      _lastFood = food;
+      _lastWood = wood;
+      while (_foodSamples.length > _maxSamples) {
+        _foodSamples.removeAt(0);
+        _woodSamples.removeAt(0);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final stateAsync = ref.watch(gameStateProvider);
     final state = stateAsync.value!;
     final day = ref.watch(gameClockProvider.select((c) => c.day));
@@ -35,6 +62,10 @@ class KarargahScreen extends ConsumerWidget {
     if (armyCap <= 0) armyCap = 100;
     final ownedRegions = engine?.ownedRegions(state) ?? 0;
     final capPct = ((army / armyCap) * 100).clamp(0, 999).toStringAsFixed(0);
+    final hourly = engine?.hourlyProduction(state);
+    final foodProd = hourly?[ResourceType.food] ?? 0;
+    final woodProd = hourly?[ResourceType.wood] ?? 0;
+    _recordProduction(foodProd, woodProd);
 
     return Scaffold(
       backgroundColor: AppTheme.canvas,
@@ -118,11 +149,27 @@ class KarargahScreen extends ConsumerWidget {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text('ÜRETİM (SAATLİK)', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w600)),
-                                  Text(_prodSummary(engine, state), style: const TextStyle(color: AppTheme.positive, fontSize: 12, fontWeight: FontWeight.w600)),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _prodLegendDot(AppTheme.positive, 'Yiyecek +${foodProd.round()}/sa'),
+                                      const SizedBox(width: 12),
+                                      _prodLegendDot(AppTheme.gold, 'Odun +${woodProd.round()}/sa'),
+                                    ],
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 10),
-                              SizedBox(height: 85, width: double.infinity, child: CustomPaint(painter: _PowerChartPainter())),
+                              SizedBox(
+                                height: 85,
+                                width: double.infinity,
+                                child: CustomPaint(
+                                  painter: _ProductionChartPainter(
+                                    food: List.of(_foodSamples),
+                                    wood: List.of(_woodSamples),
+                                  ),
+                                ),
+                              ),
                               const SizedBox(height: 12),
                               Center(
                                 child: GestureDetector(
@@ -217,17 +264,6 @@ class KarargahScreen extends ConsumerWidget {
                     flex: 1,
                     child: Column(
                       children: [
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: ElevatedButton.icon(
-                            onPressed: () => _showExpeditionDialog(context, ref),
-                            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.canvas, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                            icon: const Icon(Icons.arrow_forward),
-                            label: const Text('Seferi Başlat', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
                         Expanded(
                           child: Container(
                             padding: const EdgeInsets.all(18),
@@ -386,7 +422,7 @@ class KarargahScreen extends ConsumerWidget {
 
   /// Gerçek AlertDialog: amaç + asker türü + sayı (Slider) seçilir.
   /// Onayda expeditionQueue'ya QueueItem ekler ve repository'ye kaydeder.
-  static void _showExpeditionDialog(BuildContext context, WidgetRef ref) {
+  static void showExpeditionDialog(BuildContext context, WidgetRef ref) {
     final state = ref.read(gameStateProvider).value!;
     final balance = ref.read(balanceProvider).value!;
 
@@ -551,17 +587,20 @@ class KarargahScreen extends ConsumerWidget {
       s.researchQueue.length +
       s.expeditionQueue.length;
 
-  /// En yüksek iki saatlik üretimi özetler: "Tahıl +900/sa • Odun +760/sa".
-  static String _prodSummary(GameEngine? engine, PlayerSaveState s) {
-    if (engine == null) return '•';
-    final hourly = engine.hourlyProduction(s);
-    final nonZero = hourly.entries.where((e) => e.value > 0).toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    if (nonZero.isEmpty) return 'Üretim yok';
-    return nonZero
-        .take(2)
-        .map((e) => '${e.key.labelTr} +${e.value.round()}/sa')
-        .join(' • ');
+  /// Grafik legendi: renkli nokta + kaynak adı ve canlı saatlik üretim.
+  static Widget _prodLegendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+      ],
+    );
   }
 
   static List<Widget> _queueWidgets(
@@ -721,20 +760,100 @@ class KarargahScreen extends ConsumerWidget {
   }
 }
 
-class _PowerChartPainter extends CustomPainter {
+/// Canlı çift çizgili üretim grafiği: Yiyecek (yeşil) ve Odun (altın).
+/// Sefer başlatma diyaloğunu açar (Seferler ekranından erişim için).
+void showExpeditionDialog(BuildContext context, WidgetRef ref) {
+  _KarargahScreenState.showExpeditionDialog(context, ref);
+}
+
+class _ProductionChartPainter extends CustomPainter {
+  _ProductionChartPainter({required this.food, required this.wood});
+
+  final List<double> food;
+  final List<double> wood;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = AppTheme.positive..strokeWidth = 2.5..style = PaintingStyle.stroke;
-    final path = Path()
-      ..moveTo(0, size.height * 0.85)
-      ..lineTo(size.width * 0.2, size.height * 0.72)
-      ..lineTo(size.width * 0.4, size.height * 0.60)
-      ..lineTo(size.width * 0.6, size.height * 0.48)
-      ..lineTo(size.width * 0.8, size.height * 0.34)
-      ..lineTo(size.width, size.height * 0.20);
-    canvas.drawPath(path, p);
+    if (size.width <= 0 || size.height <= 0) return;
+
+    // Yatay ızgara çizgileri.
+    final grid = Paint()
+      ..color = AppTheme.borderSubtle.withValues(alpha: 0.6)
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 2; i++) {
+      final y = size.height * (i / 2);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+
+    final maxVal = [
+      ...food,
+      ...wood,
+    ].fold<double>(0, (m, v) => v > m ? v : m);
+    if (maxVal <= 0) return;
+
+    _drawSeries(canvas, size, food, AppTheme.positive, maxVal);
+    _drawSeries(canvas, size, wood, AppTheme.gold, maxVal);
+  }
+
+  void _drawSeries(Canvas canvas, Size size, List<double> values, Color color, double maxVal) {
+    if (values.isEmpty) return;
+    final topPad = 6.0;
+    final bottomPad = 6.0;
+    final usableH = size.height - topPad - bottomPad;
+
+    Offset pointAt(int i, double v) {
+      final x = values.length == 1 ? size.width : size.width * (i / (values.length - 1));
+      final y = topPad + usableH * (1 - v / maxVal);
+      return Offset(x, y);
+    }
+
+    final path = Path();
+    for (var i = 0; i < values.length; i++) {
+      final p = pointAt(i, values[i]);
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
+    }
+
+    // Altı doldurma.
+    final fill = Path.from(path)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0.0)],
+      ).createShader(Offset.zero & size);
+    canvas.drawPath(fill, fillPaint);
+
+    final line = Paint()
+      ..color = color
+      ..strokeWidth = 2.5
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(path, line);
+
+    // Son örnek noktası.
+    final last = pointAt(values.length - 1, values.last);
+    canvas.drawCircle(last, 3.5, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ProductionChartPainter oldDelegate) {
+    if (oldDelegate.food.length != food.length || oldDelegate.wood.length != wood.length) {
+      return true;
+    }
+    for (var i = 0; i < food.length; i++) {
+      if (oldDelegate.food[i] != food[i]) return true;
+    }
+    for (var i = 0; i < wood.length; i++) {
+      if (oldDelegate.wood[i] != wood[i]) return true;
+    }
+    return false;
+  }
 }
